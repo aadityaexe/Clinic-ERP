@@ -8,6 +8,8 @@ import {
   CheckCircle2,
   ClipboardList,
   FileText,
+  HelpCircle,
+  Layers,
   Lock,
   MessageCircle,
   Package,
@@ -31,58 +33,101 @@ const FEATURES = [
     icon: <Users className="h-4 w-4" />,
     title: 'Patients & Complete Chart',
     description:
-      'Unified registry with allergy alerts, chronic conditions, documents, visit history, prescriptions, and billing.',
+      'Centralized patient registry with unique clinic IDs, allergy banners, chronic conditions, contact editing, latest recorded vitals, and shared lab/imaging documents.',
+    highlights: ['Allergy alerts on hero banner', 'Permission-gated chart tabs', 'URL-synced global search'],
   },
   {
     icon: <CalendarCheck className="h-4 w-4" />,
     title: 'Appointments & Live Queue',
     description:
-      'Slot conflict checks, walk-in tokens, doctor-scoped queues, and single active consultation enforcement.',
+      'Book scheduled consultations or walk-ins with slot conflict protection. Checking a patient in automatically issues a session-dated token per doctor.',
+    highlights: ['1 active visit per doctor guard', 'Automatic token generation', 'Follow-up to booking link'],
   },
   {
     icon: <ClipboardList className="h-4 w-4" />,
     title: 'Consultations & EMR',
     description:
-      'Vitals recorded with zero fabricated defaults, structured examination notes, diagnoses, and linked follow-ups.',
+      'Encounter-pinned clinical notes carried straight from the patient chart or doctor queue. Unmeasured vitals stay explicitly blank — never fabricated defaults.',
+    highlights: ['Patient context pinning', 'Real unfabricated vitals', 'Linked follow-up creation'],
   },
   {
     icon: <FileText className="h-4 w-4" />,
     title: 'Prescriptions & Revisions',
     description:
-      'Editable routes, meal notes, printable A4 Rx layouts, and full prior-item revision snapshots.',
+      'Build prescriptions with editable routes, meal notes, and per-item instructions. Revisions preserve full prior-item snapshots and never reopen dispensed stock.',
+    highlights: ['A4 printable Rx layouts', 'Full revision item snapshots', 'Draft line add/remove'],
   },
   {
     icon: <Pill className="h-4 w-4" />,
     title: 'Medication & Refill Engine',
     description:
-      'Full-course dated schedules separating prescribed duration, dispensed supply, and patient-reported adherence.',
+      'Generates full-course dated schedules (OD, BD, TDS, QID, QOD, Weekly, SOS) keeping prescribed duration, dispensed supply, and adherence strictly separate.',
+    highlights: ['Future-dose early block', 'Medicine Supply Watch', 'Zero auto-renewal rule'],
   },
   {
     icon: <Package className="h-4 w-4" />,
     title: 'FEFO Pharmacy Inventory',
     description:
-      'First-Expiry-First-Out dispensing, expiry blocking, batch uniqueness checks, and idempotent fulfillment ledger.',
+      'First-Expiry-First-Out dispensing backed by an independent fulfillment ledger. Blocks expired or quarantined batches and rejects duplicate batch numbers.',
+    highlights: ['Strict expiry blocking', 'Low-stock & reorder watch', 'Full movement history'],
   },
   {
     icon: <Receipt className="h-4 w-4" />,
     title: 'Billing & Refund Ledger',
     description:
-      'Centralized subtotal/discount/tax math, bounded payments, Cash/UPI/Card records, and itemized receipts.',
+      'Centralized subtotal, discount, and tax math with minor-unit precision. Supports Cash/UPI/Card partial payments and validated partial/full refunds with reasons.',
+    highlights: ['Overpayment protection', 'Immutable refund ledger', 'Printable itemized receipts'],
   },
   {
     icon: <MessageCircle className="h-4 w-4" />,
     title: 'WhatsApp & Automation Hub',
     description:
-      'Toggleable rules for dose, refill, recall, and low-stock alerts with a live simulated WhatsApp studio.',
+      'Toggleable automation rules scan live clinic state for dose, refill, recall, low-stock, and dues alerts, paired with a live WhatsApp template preview studio.',
+    highlights: ['Per-recipient read state', 'One-click rule runner', 'Simulated demo safety'],
+  },
+];
+
+const PROBLEMS_SOLVED = [
+  {
+    title: 'Built for independent clinics — not bloated hospitals',
+    desc: 'Designed specifically for 1–2 doctor outpatient clinics with a compounder/receptionist, clinic admin, and patient portal. No unnecessary ICU, ward, or insurance bloat slowing down your front desk.',
+  },
+  {
+    title: 'Clinical safety & data integrity by default',
+    desc: 'Every mutation passes role and ownership checks. Unmeasured vitals stay blank, expired pharmacy batches cannot be dispensed, and note revisions can never deduct medicine stock twice.',
+  },
+  {
+    title: 'One-time client-specific deployment model',
+    desc: 'Structured as a clean, maintainable TypeScript + React codebase ready to connect to a dedicated backend and database — without locking the clinic into a rigid multi-tenant SaaS subscription.',
   },
 ];
 
 const WORKFLOW_STEPS = [
-  { step: '01', title: 'Register & Check In', desc: 'Compounder creates the patient record and issues a unique session token.' },
-  { step: '02', title: 'Consult & Record EMR', desc: 'Doctor reviews allergies, enters real vitals, and signs the clinical note.' },
-  { step: '03', title: 'Prescribe & Schedule', desc: 'Signed Rx generates full dated medication occurrences with zero auto-renewal.' },
-  { step: '04', title: 'FEFO Dispense & Bill', desc: 'Pharmacy deducts non-expired batches once and settles itemized invoices.' },
-  { step: '05', title: 'Track & Follow Up', desc: 'Patients confirm doses in their portal; clinic tracks recalls and reviews.' },
+  {
+    step: '01',
+    title: 'Register & Check In',
+    desc: 'Compounder creates the patient record (email optional, unknown blood group supported) and issues a session token.',
+  },
+  {
+    step: '02',
+    title: 'Consult & Record EMR',
+    desc: 'Doctor opens the pinned chart, reviews allergy banners, logs real vitals, and signs the structured clinical note.',
+  },
+  {
+    step: '03',
+    title: 'Prescribe & Schedule',
+    desc: 'Signed Rx automatically generates dated medication occurrences with editable routes, meal rules, and zero auto-renewal.',
+  },
+  {
+    step: '04',
+    title: 'FEFO Dispense & Bill',
+    desc: 'Pharmacy deducts non-expired batches once via the fulfillment ledger and settles itemized Cash/UPI/Card invoices.',
+  },
+  {
+    step: '05',
+    title: 'Track & Follow Up',
+    desc: 'Patients monitor remaining supply, confirm doses, request refills, and receive simulated reminders in their portal.',
+  },
 ];
 
 const REVIEWS = [
@@ -109,29 +154,48 @@ const REVIEWS = [
   },
 ];
 
+const FAQS = [
+  {
+    q: 'Is this connected to a live database or real patient data?',
+    a: 'No. This build is a frontend-only TypeScript demonstration running on synchronized in-memory fictional data centered on the Rahul Sharma journey. All notifications and WhatsApp messages are clearly marked simulated.',
+  },
+  {
+    q: 'Do changes made as one role show up in other roles?',
+    a: 'Yes. All four workspaces share one live Redux Toolkit store. Confirming a dose, requesting a refill, dispensing an Rx, or recording a payment immediately updates Admin, Doctor, Compounder, Reports, and Audit Logs.',
+  },
+  {
+    q: 'Can compounders edit doctor-signed prescriptions or view EMR notes?',
+    a: 'No. Granular RBAC (resource:action:scope) hides restricted tabs and blocks unauthorized mutations inside the Redux reducer, recording RBAC_DENIED events in the Audit Log.',
+  },
+  {
+    q: 'What is needed to launch this for a real clinic?',
+    a: 'A dedicated backend API with authenticated sessions, a PostgreSQL database, encrypted object storage for PDF/imaging uploads, a verified WhatsApp Business API/SMS gateway, and payment gateway webhooks.',
+  },
+];
+
 const ROLES: { role: UserRole; label: string; desc: string; icon: React.ReactNode }[] = [
   {
     role: 'admin',
     label: 'Clinic Admin',
-    desc: 'Revenue, staff RBAC, inventory watch, analytics & audit trail.',
+    desc: 'Revenue, staff RBAC, inventory watch, analytics, CSV export & audit trail.',
     icon: <ShieldCheck className="h-4 w-4" />,
   },
   {
     role: 'doctor',
     label: 'Doctor',
-    desc: 'Queue, EMR consultations, prescriptions & refill reviews.',
+    desc: 'Waiting queue, pinned EMR consultations, prescriptions & refill reviews.',
     icon: <Stethoscope className="h-4 w-4" />,
   },
   {
     role: 'compounder',
     label: 'Compounder',
-    desc: 'Check-ins, billing, FEFO dispensing & pharmacy batches.',
+    desc: 'Registration, tokens, billing, refunds, FEFO dispensing & pharmacy batches.',
     icon: <UserCheck className="h-4 w-4" />,
   },
   {
     role: 'patient',
     label: 'Patient Portal',
-    desc: 'Own meds, dose logs, printable Rx, reports & receipts.',
+    desc: 'Own meds, reminders, Medicine Supply Watch, printable Rx, reports & receipts.',
     icon: <Activity className="h-4 w-4" />,
   },
 ];
@@ -161,21 +225,12 @@ export const HomePage: React.FC = () => {
           </Link>
 
           <nav className="hidden md:flex items-center gap-6 text-xs font-medium text-text-secondary">
-            <a href="#features" className="hover:text-ink-950 transition-colors">
-              Features
-            </a>
-            <a href="#workflow" className="hover:text-ink-950 transition-colors">
-              Workflow
-            </a>
-            <a href="#roles" className="hover:text-ink-950 transition-colors">
-              Workspaces
-            </a>
-            <a href="#reviews" className="hover:text-ink-950 transition-colors">
-              Reviews
-            </a>
-            <a href="#readiness" className="hover:text-ink-950 transition-colors">
-              Readiness
-            </a>
+            <a href="#why" className="hover:text-ink-950 transition-colors">Overview</a>
+            <a href="#features" className="hover:text-ink-950 transition-colors">Features</a>
+            <a href="#workflow" className="hover:text-ink-950 transition-colors">Workflow</a>
+            <a href="#roles" className="hover:text-ink-950 transition-colors">Workspaces</a>
+            <a href="#reviews" className="hover:text-ink-950 transition-colors">Reviews</a>
+            <a href="#faq" className="hover:text-ink-950 transition-colors">FAQ</a>
           </nav>
 
           <div className="flex items-center gap-2">
@@ -199,17 +254,18 @@ export const HomePage: React.FC = () => {
               className="lg:col-span-7 space-y-4"
             >
               <Badge tone="mint" className="border border-mint-200/80">
-                Healthcare Operations Platform · Demo v1.0
+                Outpatient Clinic Operations · Interactive Demo v1.0
               </Badge>
               <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight leading-[1.06] text-ink-950">
                 Modern clinic operations, connected from check-in to refill.
               </h1>
-              <p className="max-w-xl text-sm sm:text-base text-text-secondary leading-relaxed">
-                A unified outpatient ERP for small clinics — combining RBAC role workspaces,
-                signed EMR consultations, FEFO pharmacy dispensing, medication adherence tracking,
-                audited billing, and simulated WhatsApp reminders.
+              <p className="max-w-xl text-sm sm:text-[15px] text-text-secondary leading-relaxed">
+                <strong>Nexmool Clinic ERP</strong> is an end-to-end web platform tailored for
+                independent 1–2 doctor clinics. It replaces disconnected registers, spreadsheets,
+                and manual follow-up calls with one synchronized workspace spanning reception,
+                physicians, pharmacy dispensing, billing, and a patient self-service portal.
               </p>
-              <div className="flex flex-wrap items-center gap-2.5 pt-2">
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
                 <Link to="/login">
                   <Button
                     variant="primary"
@@ -221,7 +277,7 @@ export const HomePage: React.FC = () => {
                 </Link>
                 <a href="#features">
                   <Button variant="outline" size="lg">
-                    Explore Features
+                    Explore All Modules
                   </Button>
                 </a>
               </div>
@@ -230,10 +286,10 @@ export const HomePage: React.FC = () => {
                   <Lock className="h-3.5 w-3.5 text-mint-700" /> Granular RBAC
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheck className="h-3.5 w-3.5 text-mint-700" /> Zero auto-renewals
+                  <ShieldCheck className="h-3.5 w-3.5 text-mint-700" /> FEFO expiry safety
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-mint-700" /> Fictional demo dataset
+                  <Layers className="h-3.5 w-3.5 text-mint-700" /> One-time client deployment
                 </span>
               </div>
             </motion.div>
@@ -252,19 +308,19 @@ export const HomePage: React.FC = () => {
                 />
                 <div className="relative z-10 flex items-center justify-between">
                   <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-mint-300">
-                    Live ERP Snapshot
+                    Platform Architecture Snapshot
                   </span>
                   <Badge tone="dark">4 Roles</Badge>
                 </div>
                 <div className="relative z-10 grid grid-cols-2 gap-3">
                   <div className="rounded-xl border border-white/10 bg-white/5 p-3">
-                    <div className="text-[11px] text-white/60">Modules</div>
+                    <div className="text-[11px] text-white/60">Integrated Modules</div>
                     <div className="mt-1 font-display text-2xl font-bold text-white">24</div>
-                    <div className="text-[11px] text-mint-300">Connected Redux state</div>
+                    <div className="text-[11px] text-mint-300">Shared Redux state</div>
                   </div>
                   <div className="rounded-xl border border-white/10 bg-white/5 p-3">
                     <div className="text-[11px] text-white/60">Regression Tests</div>
-                    <div className="mt-1 font-display text-2xl font-bold text-white">17/17</div>
+                    <div className="mt-1 font-display text-2xl font-bold text-white">19/19</div>
                     <div className="text-[11px] text-mint-300">Passing Vitest suite</div>
                   </div>
                   <div className="rounded-xl border border-white/10 bg-white/5 p-3">
@@ -274,12 +330,27 @@ export const HomePage: React.FC = () => {
                   </div>
                   <div className="rounded-xl border border-white/10 bg-white/5 p-3">
                     <div className="text-[11px] text-white/60">Billing Control</div>
-                    <div className="mt-1 font-display text-base font-bold text-white">Audit Ledger</div>
-                    <div className="text-[11px] text-white/60">Refund & tax safe</div>
+                    <div className="mt-1 font-display text-base font-bold text-white">Refund Ledger</div>
+                    <div className="text-[11px] text-white/60">Bounded & audited</div>
                   </div>
                 </div>
+                <p className="relative z-10 text-[11px] text-white/55 border-t border-white/10 pt-3">
+                  Demo build powered by React 19, TypeScript, Redux Toolkit, React Router 7, Tailwind CSS 4, and Framer Motion 12.
+                </p>
               </Card>
             </motion.div>
+          </div>
+        </section>
+
+        {/* Why Nexmool */}
+        <section id="why" className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
+            {PROBLEMS_SOLVED.map((item) => (
+              <Card key={item.title} padding="md" className="space-y-2 border-l-4 border-l-mint-500">
+                <h2 className="font-display text-sm font-bold text-ink-950">{item.title}</h2>
+                <p className="text-xs text-text-secondary leading-relaxed">{item.desc}</p>
+              </Card>
+            ))}
           </div>
         </section>
 
@@ -287,7 +358,7 @@ export const HomePage: React.FC = () => {
         <section id="features" className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
           <div className="mb-5 space-y-1">
             <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-mint-700">
-              Core Capabilities
+              Detailed Module Breakdown
             </div>
             <h2 className="font-display text-2xl sm:text-3xl font-bold text-ink-950">
               Everything a modern clinic needs in one system.
@@ -295,12 +366,22 @@ export const HomePage: React.FC = () => {
           </div>
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
             {FEATURES.map((f) => (
-              <Card key={f.title} padding="md" className="space-y-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-mint-100 text-mint-700">
-                  {f.icon}
+              <Card key={f.title} padding="md" className="flex flex-col justify-between gap-3">
+                <div className="space-y-2">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-mint-100 text-mint-700">
+                    {f.icon}
+                  </div>
+                  <h3 className="font-display text-sm font-bold text-ink-950">{f.title}</h3>
+                  <p className="text-xs text-text-secondary leading-relaxed">{f.description}</p>
                 </div>
-                <h3 className="font-display text-sm font-bold text-ink-950">{f.title}</h3>
-                <p className="text-xs text-text-secondary leading-relaxed">{f.description}</p>
+                <ul className="space-y-1 border-t border-border-subtle pt-2.5 text-[11px] text-ink-900">
+                  {f.highlights.map((h) => (
+                    <li key={h} className="flex items-center gap-1.5">
+                      <CheckCircle2 className="h-3 w-3 shrink-0 text-mint-600" />
+                      <span>{h}</span>
+                    </li>
+                  ))}
+                </ul>
               </Card>
             ))}
           </div>
@@ -399,7 +480,7 @@ export const HomePage: React.FC = () => {
         </section>
 
         {/* What's Included vs Production Needs */}
-        <section id="readiness" className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        <section id="readiness" className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <Card variant="mint" padding="md" className="space-y-2.5">
               <h3 className="font-display text-base font-bold text-ink-950">
@@ -425,12 +506,33 @@ export const HomePage: React.FC = () => {
             </Card>
           </div>
         </section>
+
+        {/* FAQ */}
+        <section id="faq" className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+          <div className="mb-5 space-y-1">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-mint-700">
+              <HelpCircle className="h-3.5 w-3.5" /> Frequently Asked Questions
+            </div>
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-ink-950">
+              Key details before you explore.
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+            {FAQS.map((item) => (
+              <Card key={item.q} padding="md" className="space-y-1.5">
+                <h3 className="font-display text-sm font-bold text-ink-950">{item.q}</h3>
+                <p className="text-xs text-text-secondary leading-relaxed">{item.a}</p>
+              </Card>
+            ))}
+          </div>
+        </section>
       </main>
 
       {/* Footer */}
-      <footer className="mt-8 border-t border-border-subtle bg-white">
+      <footer className="mt-6 border-t border-border-subtle bg-white">
         <div className="mx-auto flex max-w-6xl flex-col sm:flex-row items-center justify-between gap-3 px-4 py-5 sm:px-6 text-xs text-text-muted">
           <div className="flex items-center gap-2">
+            <BrandLogo className="h-5 w-auto" />
             <span className="font-display font-bold text-ink-950">Nexmool Clinic ERP</span>
             <span>· Fictional frontend demo build</span>
           </div>
