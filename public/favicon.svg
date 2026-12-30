@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 96" fill="none">
+  <defs>
+    <linearGradient id="nmLeft" x1="18" y1="86" x2="46" y2="12" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#052e20" />
+      <stop offset="55%" stop-color="#0b5539" />
+      <stop offset="100%" stop-color="#063523" />
+    </linearGradient>
+    <linearGradient id="nmRight" x1="72" y1="12" x2="108" y2="86" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0d4f36" />
+      <stop offset="100%" stop-color="#042419" />
+    </linearGradient>
+    <linearGradient id="nmDiag" x1="34" y1="14" x2="92" y2="86" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#083d2a" />
+      <stop offset="46%" stop-color="#073123" />
+      <stop offset="68%" stop-color="#4e38d6" />
+      <stop offset="100%" stop-color="#7657f6" />
+    </linearGradient>
+    <linearGradient id="nmInner" x1="32" y1="86" x2="54" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#042318" />
+      <stop offset="100%" stop-color="#0e5b3e" />
+    </linearGradient>
+  </defs>
+
+  <!-- Left outer slanted pillar -->
+  <path d="M10 86 L34 12 L48 12 L26 86 Z" fill="url(#nmLeft)" />
+
+  <!-- Inner triangle leg -->
+  <path d="M32 86 L46 44 L59 59 L40 86 Z" fill="url(#nmInner)" />
+
+  <!-- Right vertical / slanted wing -->
+  <path d="M62 42 L82 12 Q85 10 90 10 L108 10 L108 86 L94 86 L94 31 L73 56 Z" fill="url(#nmRight)" />
+
+  <!-- Center folded diagonal ribbon (emerald to violet) -->
+  <path d="M34 12 L47 12 Q51 12 54 17 L94 86 L74 86 Q69 86 66 80 Z" fill="url(#nmDiag)" />
+</svg>
