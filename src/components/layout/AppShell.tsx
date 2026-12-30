@@ -342,7 +342,7 @@ export const AppShell: React.FC = () => {
   );
 
   return (
-    <div className="flex min-h-screen bg-bg-primary text-text-primary">
+    <div className="flex min-h-screen overflow-x-hidden bg-bg-primary text-text-primary">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:block lg:w-64 no-print">
         {renderSidebarContent()}
@@ -386,7 +386,7 @@ export const AppShell: React.FC = () => {
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden inline-flex h-9 w-9 items-center justify-center rounded-full border border-border-subtle bg-white text-ink-900 cursor-pointer"
+              className="lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-full border border-border-subtle bg-white text-ink-900 cursor-pointer"
               aria-label="Open navigation"
             >
               <Menu className="h-4 w-4" />
@@ -421,7 +421,7 @@ export const AppShell: React.FC = () => {
 
           <div className="flex items-center gap-2.5 sm:gap-3">
             {user?.role !== 'patient' && (
-              <div className="relative hidden md:block w-72">
+              <div className="relative hidden lg:block w-56 xl:w-72">
                 <form onSubmit={handleGlobalSearch}>
                   <SearchField
                     className="h-9 bg-bg-subtle/70 text-[13px]"
@@ -505,7 +505,7 @@ export const AppShell: React.FC = () => {
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: 6, scale: 0.98 }}
                       transition={{ duration: 0.15 }}
-                      className="absolute right-0 z-20 mt-2 w-80 sm:w-96 overflow-hidden rounded-2xl border border-border-subtle bg-white shadow-[var(--shadow-float)]"
+                      className="absolute right-0 z-20 mt-2 w-[calc(100vw-2rem)] max-w-[384px] sm:w-96 overflow-hidden rounded-2xl border border-border-subtle bg-white shadow-[var(--shadow-float)]"
                     >
                       <div className="flex items-center justify-between border-b border-border-subtle px-4 py-3">
                         <div>

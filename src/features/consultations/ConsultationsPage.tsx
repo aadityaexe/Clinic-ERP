@@ -170,7 +170,7 @@ export const ConsultationsPage: React.FC = () => {
                 )}
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 rounded-2xl bg-bg-primary p-3.5 text-xs">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 rounded-2xl bg-bg-primary p-3.5 text-xs">
                 <div><span className="text-text-muted">BP</span><div className="font-semibold text-ink-950 mt-0.5">{c.vitals.bloodPressure ?? 'Not recorded'}</div></div>
                 <div><span className="text-text-muted">Pulse</span><div className="font-semibold text-ink-950 mt-0.5">{c.vitals.heartRate !== undefined ? `${c.vitals.heartRate} bpm` : 'Not recorded'}</div></div>
                 <div><span className="text-text-muted">Temp</span><div className="font-semibold text-ink-950 mt-0.5">{c.vitals.temperatureF !== undefined ? `${c.vitals.temperatureF} °F` : 'Not recorded'}</div></div>
@@ -263,7 +263,7 @@ export const ConsultationsPage: React.FC = () => {
             value={form.symptoms}
             onChange={(e) => setForm({ ...form, symptoms: e.target.value })}
           />
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             <Input label="BP" value={form.bloodPressure} onChange={(e) => setForm({ ...form, bloodPressure: e.target.value })} />
             <Input label="HR (bpm)" value={form.heartRate} onChange={(e) => setForm({ ...form, heartRate: e.target.value })} />
             <Input label="Temp (°F)" value={form.temperatureF} onChange={(e) => setForm({ ...form, temperatureF: e.target.value })} />

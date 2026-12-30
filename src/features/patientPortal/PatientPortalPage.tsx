@@ -235,7 +235,7 @@ export const PatientPortalPage: React.FC = () => {
   };
 
   const renderMedicationsGrid = () => (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-3.5 xl:grid-cols-2">
       {ownMeds.map((sched) => {
         const est = estimateRefill({
           pattern: sched.pattern,

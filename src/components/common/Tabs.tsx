@@ -19,7 +19,7 @@ export const Tabs: React.FC<TabsProps> = ({ tabs, activeTab, onChange, className
     <div
       role="tablist"
       className={cn(
-        'inline-flex flex-wrap items-center gap-1 rounded-full bg-bg-subtle p-1 border border-border-subtle',
+        'inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full bg-bg-subtle p-1 border border-border-subtle sm:flex-wrap',
         className
       )}
     >
@@ -33,7 +33,7 @@ export const Tabs: React.FC<TabsProps> = ({ tabs, activeTab, onChange, className
             aria-selected={active}
             onClick={() => onChange(tab.id)}
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-medium transition-all cursor-pointer',
+              'inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 sm:px-4 py-1.5 text-xs sm:text-sm font-medium transition-all whitespace-nowrap cursor-pointer',
               active
                 ? 'bg-ink-950 text-white shadow-xs'
                 : 'text-text-secondary hover:text-text-primary'

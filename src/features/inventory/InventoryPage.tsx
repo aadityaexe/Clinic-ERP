@@ -153,7 +153,53 @@ export const InventoryPage: React.FC = () => {
       />
 
       {tab === 'stock' && (
-        <Card padding="none" className="overflow-hidden">
+        <>
+          {/* Mobile Medicine Cards */}
+          <div className="grid grid-cols-1 gap-3 md:hidden">
+            {inventory.map((item) => {
+              const totalQty = item.batches.reduce((s, b) => s + b.quantity, 0);
+              const lowStock = totalQty <= item.reorderLevel;
+              const nearestBatch = [...item.batches].sort((a, b) =>
+                a.expiryDate.localeCompare(b.expiryDate)
+              )[0];
+              const expiringSoon =
+                nearestBatch && isBefore(parseISO(nearestBatch.expiryDate), soonCutoff);
+              return (
+                <Card key={item.id} padding="md" className="space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="font-semibold text-sm text-ink-950">{item.brandName}</div>
+                      <div className="text-xs text-text-muted">{item.genericName} · {item.strength}</div>
+                    </div>
+                    {lowStock ? (
+                      <Badge tone="warning" dot>Low Stock</Badge>
+                    ) : (
+                      <Badge tone="mint" dot>Healthy</Badge>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-text-secondary">
+                    <span><strong className="text-ink-950">{totalQty}</strong> {item.unit}s</span>
+                    <span>MRP {formatCurrency(item.sellingPrice)}</span>
+                    {nearestBatch && (
+                      <span className={expiringSoon ? 'font-semibold text-status-danger' : ''}>
+                        Exp {formatDate(nearestBatch.expiryDate)}
+                      </span>
+                    )}
+                  </div>
+                  {can('inventory:write:clinic') && (lowStock || expiringSoon) && (
+                    <div className="pt-2 border-t border-border-subtle flex justify-end">
+                      <Button size="sm" variant="secondary" onClick={() => openPurchaseModal(item.id)}>
+                        Restock
+                      </Button>
+                    </div>
+                  )}
+                </Card>
+              );
+            })}
+          </div>
+
+          {/* Desktop Medicine Table */}
+          <Card padding="none" className="hidden md:block overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[780px] text-left text-sm">
               <thead className="border-b border-border-subtle bg-bg-primary/70 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
@@ -237,6 +283,7 @@ export const InventoryPage: React.FC = () => {
             </table>
           </div>
         </Card>
+        </>
       )}
 
       {tab === 'movements' && (

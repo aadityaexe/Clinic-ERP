@@ -65,7 +65,7 @@ export const Modal: React.FC<ModalProps> = ({
     <AnimatePresence>
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2.5 sm:p-6"
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
@@ -86,7 +86,7 @@ export const Modal: React.FC<ModalProps> = ({
             exit={{ opacity: 0, y: 12, scale: 0.98 }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
-              'relative z-10 flex max-h-[90vh] w-full flex-col overflow-hidden rounded-3xl bg-white shadow-[var(--shadow-float)] border border-border-subtle',
+              'relative z-10 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-2xl sm:rounded-3xl bg-white shadow-[var(--shadow-float)] border border-border-subtle',
               sizeClasses[size]
             )}
           >

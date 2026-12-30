@@ -155,7 +155,7 @@ export const PatientsPage: React.FC = () => {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           {['All', 'Active', 'Follow-up Due', 'Inactive'].map((st) => (
             <button
               key={st}
@@ -181,7 +181,61 @@ export const PatientsPage: React.FC = () => {
           description="Try clearing filters or register a new patient record."
         />
       ) : (
-        <Card padding="none" className="overflow-hidden">
+        <>
+          {/* Mobile Patient Cards */}
+          <div className="grid grid-cols-1 gap-3 md:hidden">
+            {filtered.map((p) => (
+              <Card key={p.id} padding="md" className="space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <Link
+                      to={`/patients/${p.id}`}
+                      className="font-semibold text-sm text-ink-950 hover:text-mint-700"
+                    >
+                      {p.fullName}
+                    </Link>
+                    <div className="text-xs text-text-secondary">
+                      {calculateAge(p.dob)} yrs · {p.gender} · Group {p.bloodGroup}
+                    </div>
+                  </div>
+                  <Badge
+                    tone={
+                      p.status === 'Active'
+                        ? 'mint'
+                        : p.status === 'Follow-up Due'
+                          ? 'warning'
+                          : 'neutral'
+                    }
+                    dot
+                  >
+                    {p.status}
+                  </Badge>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted">
+                  <span className="font-mono text-ink-900">{p.patientCode}</span>
+                  <span>{p.phone}</span>
+                </div>
+                {p.allergies.length > 0 && (
+                  <Badge tone="danger" dot>
+                    <AlertCircle className="h-3 w-3" /> {p.allergies.join(', ')}
+                  </Badge>
+                )}
+                <div className="flex items-center justify-between pt-2 border-t border-border-subtle">
+                  <span className="text-[11px] text-text-muted">
+                    Last visit: {formatDate(p.lastVisitAt)}
+                  </span>
+                  <Link to={`/patients/${p.id}`}>
+                    <Button variant="secondary" size="sm" rightIcon={<ArrowRight className="h-3.5 w-3.5" />}>
+                      Open Chart
+                    </Button>
+                  </Link>
+                </div>
+              </Card>
+            ))}
+          </div>
+
+          {/* Desktop Patient Table */}
+          <Card padding="none" className="hidden md:block overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left text-sm">
               <thead className="border-b border-border-subtle bg-bg-primary/70 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
@@ -256,6 +310,7 @@ export const PatientsPage: React.FC = () => {
             </table>
           </div>
         </Card>
+        </>
       )}
 
       {/* Registration Modal */}

@@ -284,7 +284,7 @@ export const PatientDetailPage: React.FC = () => {
                     From {formatDate(latestConsult.date)} · {latestConsult.diagnosis}
                   </span>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 text-xs">
                   <div className="rounded-xl bg-bg-primary p-2.5">
                     <div className="text-text-muted">Blood Pressure</div>
                     <div className="mt-0.5 font-display text-sm font-bold text-ink-950">{latestConsult.vitals.bloodPressure ?? 'Not recorded'}</div>

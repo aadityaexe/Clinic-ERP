@@ -137,7 +137,77 @@ export const BillingPage: React.FC = () => {
         <MetricCard label="Refunds Issued" value={formatCurrency(totalRefunded)} sublabel="Audited adjustments" />
       </div>
 
-      <Card padding="none" className="overflow-hidden">
+      {/* Mobile Invoice Cards */}
+      <div className="grid grid-cols-1 gap-3 md:hidden">
+        {invoices.map((inv) => {
+          const pat = patients.find((p) => p.id === inv.patientId);
+          const ledger = getInvoiceLedgerSummary(inv);
+          const balance = ledger.balanceDue;
+          return (
+            <Card key={inv.id} padding="md" className="space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="font-mono text-xs font-bold text-ink-950">{inv.invoiceNumber}</div>
+                  <div className="text-sm font-semibold text-ink-950 mt-0.5">{pat?.fullName}</div>
+                  <div className="text-[11px] text-text-muted">{formatDateTime(inv.issuedAt)}</div>
+                </div>
+                <Badge
+                  tone={
+                    inv.status === 'Paid'
+                      ? 'success'
+                      : inv.status === 'Partial'
+                        ? 'warning'
+                        : inv.status === 'Refunded'
+                          ? 'neutral'
+                          : 'danger'
+                  }
+                  dot
+                >
+                  {inv.status}
+                </Badge>
+              </div>
+              <div className="grid grid-cols-3 gap-2 rounded-xl bg-bg-primary p-2.5 text-xs">
+                <div><div className="text-text-muted">Total</div><div className="font-bold text-ink-950">{formatCurrency(inv.totalAmount)}</div></div>
+                <div><div className="text-text-muted">Paid</div><div className="font-bold text-status-success">{formatCurrency(inv.paidAmount)}</div></div>
+                <div><div className="text-text-muted">Balance</div><div className="font-bold text-ink-950">{formatCurrency(balance)}</div></div>
+              </div>
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                {can('billing:write:clinic') && balance > 0 && inv.status !== 'Refunded' && (
+                  <Button
+                    size="sm"
+                    variant="mint"
+                    leftIcon={<CreditCard className="h-3.5 w-3.5" />}
+                    onClick={() => {
+                      setPayTarget(inv);
+                      setPayAmount(String(balance));
+                    }}
+                  >
+                    Pay
+                  </Button>
+                )}
+                {can('billing:refund:clinic') && ledger.refundableAmount > 0 && inv.status !== 'Refunded' && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
+                    onClick={() => {
+                      setRefundTarget(inv);
+                      setRefundAmount(String(ledger.refundableAmount));
+                      setRefundReason('');
+                      setRefundError(null);
+                    }}
+                  >
+                    Refund
+                  </Button>
+                )}
+              </div>
+            </Card>
+          );
+        })}
+      </div>
+
+      {/* Desktop Invoice Table */}
+      <Card padding="none" className="hidden md:block overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[780px] text-left text-sm">
             <thead className="border-b border-border-subtle bg-bg-primary/70 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
