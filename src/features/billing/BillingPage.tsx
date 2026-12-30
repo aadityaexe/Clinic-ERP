@@ -149,7 +149,7 @@ export const BillingPage: React.FC = () => {
                 <div>
                   <div className="font-mono text-xs font-bold text-ink-950">{inv.invoiceNumber}</div>
                   <div className="text-sm font-semibold text-ink-950 mt-0.5">{pat?.fullName}</div>
-                  <div className="text-[11px] text-text-muted">{formatDateTime(inv.issuedAt)}</div>
+                  <div className="text-caption text-text-muted">{formatDateTime(inv.issuedAt)}</div>
                 </div>
                 <Badge
                   tone={
@@ -210,7 +210,7 @@ export const BillingPage: React.FC = () => {
       <Card padding="none" className="hidden md:block overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[780px] text-left text-sm">
-            <thead className="border-b border-border-subtle bg-bg-primary/70 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+            <thead className="border-b border-border-subtle bg-bg-primary/70 text-caption font-semibold uppercase tracking-wider text-text-muted">
               <tr>
                 <th className="px-6 py-3.5">Invoice</th>
                 <th className="px-4 py-3.5">Patient</th>
@@ -230,7 +230,7 @@ export const BillingPage: React.FC = () => {
                   <tr key={inv.id} className="hover:bg-bg-primary/40">
                     <td className="px-6 py-4">
                       <div className="font-mono text-xs font-bold text-ink-950">{inv.invoiceNumber}</div>
-                      <div className="text-[11px] text-text-muted">{formatDateTime(inv.issuedAt)}</div>
+                      <div className="text-caption text-text-muted">{formatDateTime(inv.issuedAt)}</div>
                     </td>
                     <td className="px-4 py-4 font-medium text-ink-950">{pat?.fullName}</td>
                     <td className="px-4 py-4 font-semibold">{formatCurrency(inv.totalAmount)}</td>

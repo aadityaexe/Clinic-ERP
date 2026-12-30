@@ -75,21 +75,21 @@ export const MedicationsPage: React.FC = () => {
                   <div className="font-display text-base font-bold text-ink-950 mt-0.5">
                     {est.daysLeftInCourse}d
                   </div>
-                  <div className="text-[10px] text-text-muted">Ends {formatDate(est.courseEndDateIso, 'dd MMM')}</div>
+                  <div className="text-caption text-text-muted">Ends {formatDate(est.courseEndDateIso, 'dd MMM')}</div>
                 </div>
                 <div>
                   <div className="text-text-muted">Expected Supply</div>
                   <div className="font-display text-base font-bold text-ink-950 mt-0.5">
                     {est.expectedDepletionDays !== null ? `${est.expectedDepletionDays}d` : 'SOS'}
                   </div>
-                  <div className="text-[10px] text-text-muted">At {sched.pattern} rate</div>
+                  <div className="text-caption text-text-muted">At {sched.pattern} rate</div>
                 </div>
                 <div>
                   <div className="text-text-muted">Actual Left</div>
                   <div className="font-display text-base font-bold text-ink-950 mt-0.5">
                     {sched.actualRemainingUnits !== null ? sched.actualRemainingUnits : '—'}
                   </div>
-                  <div className="text-[10px] text-text-muted">
+                  <div className="text-caption text-text-muted">
                     {sched.actualRemainingUnits !== null
                       ? `of ${sched.prescribedTotalUnits} units (${sched.supplyStatus ?? 'confirmed'})`
                       : 'Awaiting dispense'}
@@ -100,7 +100,7 @@ export const MedicationsPage: React.FC = () => {
                   <div className="font-display text-base font-bold text-mint-700 mt-0.5">
                     {adherence !== null ? `${adherence}%` : 'No reports'}
                   </div>
-                  <div className="text-[10px] text-text-muted">{takenCount} taken · {missedCount} missed · {skippedCount} skip</div>
+                  <div className="text-caption text-text-muted">{takenCount} taken · {missedCount} missed · {skippedCount} skip</div>
                 </div>
               </div>
 
@@ -110,7 +110,7 @@ export const MedicationsPage: React.FC = () => {
                   <span className="text-xs font-semibold uppercase tracking-wider text-text-muted">
                     Simulated Dose Reminders
                   </span>
-                  <span className="text-[11px] text-text-muted">Delivery ≠ Consumption</span>
+                  <span className="text-caption text-text-muted">Delivery ≠ Consumption</span>
                 </div>
                 <div className="space-y-2">
                   {sched.doseLogs.map((log) => (

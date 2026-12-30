@@ -442,7 +442,7 @@ export const NotificationsPage: React.FC = () => {
                       </div>
                       <div>
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-semibold text-[13px] text-ink-950">{n.title}</span>
+                          <span className="font-semibold text-caption text-ink-950">{n.title}</span>
                           <Badge tone="mint">Simulated</Badge>
                           <Badge tone="neutral">{n.recipientRole}</Badge>
                           {!isRead && <Badge tone="dark">Unread</Badge>}
@@ -450,7 +450,7 @@ export const NotificationsPage: React.FC = () => {
                         <p className="mt-0.5 text-xs text-text-secondary leading-snug">{n.message}</p>
                       </div>
                     </div>
-                    <span className="text-[11px] text-text-muted shrink-0">
+                    <span className="text-caption text-text-muted shrink-0">
                       {formatDateTime(n.createdAt)}
                     </span>
                   </div>
@@ -539,7 +539,7 @@ export const NotificationsPage: React.FC = () => {
               onChange={(e) => setWaCustomNote(e.target.value)}
             />
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <span className="text-[11px] text-text-muted">
+              <span className="text-caption text-text-muted">
                 Requires WhatsApp Business API backend for live delivery.
               </span>
               <div className="flex gap-2">
@@ -573,16 +573,16 @@ export const NotificationsPage: React.FC = () => {
               <div className="flex items-center gap-2 text-xs font-semibold text-mint-300">
                 <MessageCircle className="h-4 w-4" /> WhatsApp Preview
               </div>
-              <span className="text-[11px] text-white/55">{selectedPatient?.phone}</span>
+              <span className="text-caption text-white/55">{selectedPatient?.phone}</span>
             </div>
             <div className="rounded-2xl bg-[#e7f8ee] p-3.5 text-xs text-ink-950 leading-relaxed shadow-xs">
               <div className="font-bold text-mint-700 mb-1">{settings.clinicName}</div>
               {previewText}
-              <div className="mt-2 text-right text-[10px] text-text-muted">
+              <div className="mt-2 text-right text-caption text-text-muted">
                 {format(new Date(), 'hh:mm a')} · Simulated
               </div>
             </div>
-            <div className="text-[11px] text-white/55">
+            <div className="text-caption text-white/55">
               Never sends real messages in demo mode. Logged to the clinic Notifications Inbox and Audit Log.
             </div>
           </Card>

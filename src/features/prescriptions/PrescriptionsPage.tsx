@@ -523,7 +523,7 @@ export const PrescriptionsPage: React.FC = () => {
                           <div className="font-semibold text-ink-950">{it.brandName} ({it.strength})</div>
                           <div className="text-text-muted">{it.genericName} · {it.route}</div>
                           {it.instructions && (
-                            <div className="text-[11px] text-mint-700 mt-0.5">{it.instructions}</div>
+                            <div className="text-caption text-mint-700 mt-0.5">{it.instructions}</div>
                           )}
                         </td>
                         <td className="py-2.5">{it.pattern}</td>

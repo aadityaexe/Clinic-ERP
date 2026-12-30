@@ -10,7 +10,7 @@ export interface MetricCardProps {
   trend?: string;
   trendPositive?: boolean;
   icon?: React.ReactNode;
-  variant?: 'default' | 'dark' | 'mint';
+  variant?: 'default' | 'glass' | 'dark' | 'mint';
   className?: string;
 }
 
@@ -31,13 +31,16 @@ export const MetricCard: React.FC<MetricCardProps> = ({
     <Card
       variant={variant}
       padding="md"
-      className={cn('flex flex-col justify-between gap-2.5', className)}
+      className={cn(
+        'flex flex-col justify-between gap-4 hover:-translate-y-0.5 hover:shadow-[var(--shadow-glass)]',
+        className
+      )}
     >
-      <div className="flex items-start justify-between gap-2.5">
+      <div className="flex items-start justify-between gap-2">
         <span
           className={cn(
-            'text-[11px] font-semibold uppercase tracking-wider leading-tight',
-            isDark ? 'text-white/65' : isMint ? 'text-ink-800/80' : 'text-text-muted'
+            'text-caption font-semibold uppercase tracking-[0.08em] leading-tight',
+            isDark ? 'text-white/70' : isMint ? 'text-ink-900/80' : 'text-text-muted'
           )}
         >
           {label}
@@ -47,9 +50,9 @@ export const MetricCard: React.FC<MetricCardProps> = ({
             className={cn(
               'flex h-8 w-8 shrink-0 items-center justify-center rounded-xl',
               isDark
-                ? 'bg-white/10 text-mint-300'
+                ? 'bg-white/10 text-mint-200 border border-white/10'
                 : isMint
-                  ? 'bg-ink-950 text-mint-300'
+                  ? 'bg-ink-950 text-mint-200'
                   : 'bg-ink-100 text-ink-900'
             )}
           >
@@ -58,31 +61,31 @@ export const MetricCard: React.FC<MetricCardProps> = ({
         )}
       </div>
 
-      <div>
+      <div className="space-y-2">
         <div
           className={cn(
-            'font-display text-2xl sm:text-[1.75rem] font-bold leading-none tracking-tight',
+            'text-display font-bold leading-none tracking-tight tabular-nums',
             isDark ? 'text-white' : 'text-ink-950'
           )}
         >
           {value}
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           {trend && (
             <span
               className={cn(
-                'inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-semibold',
+                'inline-flex items-center gap-1 rounded-full px-2 py-1 text-caption font-semibold leading-none',
                 isDark
-                  ? 'bg-mint-300/20 text-mint-200'
+                  ? 'bg-mint-200/20 text-mint-200'
                   : trendPositive
                     ? 'bg-status-success-bg text-status-success'
                     : 'bg-status-danger-bg text-status-danger'
               )}
             >
               {trendPositive ? (
-                <ArrowUpRight className="h-3 w-3" />
+                <ArrowUpRight className="h-3 w-3 shrink-0" />
               ) : (
-                <ArrowDownRight className="h-3 w-3" />
+                <ArrowDownRight className="h-3 w-3 shrink-0" />
               )}
               {trend}
             </span>
@@ -90,8 +93,8 @@ export const MetricCard: React.FC<MetricCardProps> = ({
           {sublabel && (
             <span
               className={cn(
-                'text-xs',
-                isDark ? 'text-white/65' : isMint ? 'text-ink-800/75' : 'text-text-secondary'
+                'text-caption',
+                isDark ? 'text-white/70' : isMint ? 'text-ink-900/75' : 'text-text-secondary'
               )}
             >
               {sublabel}

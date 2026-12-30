@@ -265,15 +265,15 @@ export const ReportsPage: React.FC = () => {
       {/* Inventory Health Row */}
       <Card padding="md" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-xl bg-bg-primary p-3">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">Catalogue Items</div>
+          <div className="text-caption font-semibold uppercase tracking-wider text-text-muted">Catalogue Items</div>
           <div className="mt-1 font-display text-2xl font-bold text-ink-950">{inventoryStats.total}</div>
         </div>
         <div className="rounded-xl bg-status-warning-bg/60 p-3">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-status-warning">Low Stock Alerts</div>
+          <div className="text-caption font-semibold uppercase tracking-wider text-status-warning">Low Stock Alerts</div>
           <div className="mt-1 font-display text-2xl font-bold text-status-warning">{inventoryStats.lowStock}</div>
         </div>
         <div className="rounded-xl bg-status-danger-bg/60 p-3">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-status-danger">Expired Units</div>
+          <div className="text-caption font-semibold uppercase tracking-wider text-status-danger">Expired Units</div>
           <div className="mt-1 font-display text-2xl font-bold text-status-danger">{inventoryStats.expiredUnits}</div>
         </div>
       </Card>

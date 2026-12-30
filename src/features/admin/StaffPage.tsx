@@ -31,7 +31,7 @@ export const StaffPage: React.FC = () => {
               <div className="min-w-0 flex-1">
                 <div className="font-semibold text-sm text-ink-950 truncate">{member.name}</div>
                 <div className="text-xs text-text-secondary truncate">{member.title}</div>
-                <div className="text-[11px] text-text-muted truncate">{member.email}</div>
+                <div className="text-caption text-text-muted truncate">{member.email}</div>
               </div>
             </div>
             <div className="flex items-center justify-between pt-3 border-t border-border-subtle">

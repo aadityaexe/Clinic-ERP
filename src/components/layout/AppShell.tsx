@@ -206,17 +206,17 @@ export const AppShell: React.FC = () => {
   const renderSidebarContent = () => (
     <div className="flex h-full flex-col bg-white border-r border-border-subtle">
       {/* Brand mark */}
-      <div className="flex items-center justify-between px-4 py-3.5">
+      <div className="flex items-center justify-between px-4 py-4">
         <Link
           to={user ? ROLE_CONFIG[user.role].defaultRoute : '/'}
-          className="flex items-center gap-3 group"
+          className="flex items-center gap-2 group"
         >
-          <BrandLogo className="h-7 w-auto transition-transform group-hover:scale-105" />
+          <BrandLogo className="h-8 w-auto transition-transform group-hover:scale-105" />
           <div>
-            <div className="font-display text-base font-bold tracking-tight text-ink-950 leading-none">
+            <div className="font-display text-body font-bold tracking-tight text-ink-950 leading-none">
               Nexmool
             </div>
-            <div className="mt-1 text-[11px] font-medium uppercase tracking-[0.14em] text-mint-700">
+            <div className="mt-1 text-caption font-semibold uppercase tracking-[0.14em] text-mint-700 leading-none">
               Clinic ERP
             </div>
           </div>
@@ -224,7 +224,7 @@ export const AppShell: React.FC = () => {
         <button
           type="button"
           onClick={() => setMobileMenuOpen(false)}
-          className="lg:hidden rounded-full p-1.5 text-text-secondary hover:bg-ink-100 cursor-pointer"
+          className="lg:hidden rounded-full p-2 text-text-secondary hover:bg-ink-100 cursor-pointer"
           aria-label="Close sidebar"
         >
           <X className="h-5 w-5" />
@@ -233,19 +233,19 @@ export const AppShell: React.FC = () => {
 
       {/* Role indicator card */}
       {user && (
-        <div className="mx-3 mb-3 rounded-xl bg-ink-950 p-2.5 text-white">
-          <div className="flex items-center gap-2.5">
+        <div className="mx-4 mb-4 rounded-2xl glass-dark p-3 text-white">
+          <div className="flex items-center gap-2">
             <div
               className={cn(
-                'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-bold',
+                'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-caption font-bold',
                 user.avatarColor
               )}
             >
               {getInitials(user.name)}
             </div>
             <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-semibold">{user.name}</div>
-              <div className="truncate text-[11px] text-mint-300">
+              <div className="truncate text-caption font-semibold text-white">{user.name}</div>
+              <div className="truncate text-caption text-mint-200">
                 {ROLE_CONFIG[user.role].label}
               </div>
             </div>
@@ -254,13 +254,13 @@ export const AppShell: React.FC = () => {
       )}
 
       {/* Navigation links */}
-      <nav className="flex-1 overflow-y-auto px-2.5 pb-3 space-y-3.5" aria-label="Main navigation">
+      <nav className="flex-1 overflow-y-auto px-2 pb-4 space-y-4" aria-label="Main navigation">
         {groupedNav.map(([group, items]) => (
           <div key={group}>
-            <div className="px-2.5 mb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-text-muted">
+            <div className="px-2 mb-2 text-caption font-semibold uppercase tracking-[0.14em] text-text-muted">
               {group}
             </div>
-            <div className="space-y-0.5">
+            <div className="space-y-1">
               {items.map((item) => (
                 <NavLink
                   key={item.to}
@@ -269,9 +269,9 @@ export const AppShell: React.FC = () => {
                   onClick={() => setMobileMenuOpen(false)}
                   className={({ isActive }) =>
                     cn(
-                      'flex items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-all duration-150',
+                      'flex items-center gap-2 rounded-xl px-2 py-2 text-caption font-medium transition-all duration-150',
                       isActive
-                        ? 'bg-mint-100 text-ink-950 font-semibold shadow-2xs'
+                        ? 'ambient-nav-active text-ink-950 font-semibold'
                         : 'text-text-secondary hover:bg-bg-subtle hover:text-ink-950'
                     )
                   }
@@ -283,7 +283,7 @@ export const AppShell: React.FC = () => {
                       </span>
                       <span className="truncate">{item.label}</span>
                       {item.to === '/notifications' && unreadCount > 0 && (
-                        <span className="ml-auto rounded-full bg-ink-950 px-1.5 py-0.5 text-[10px] font-semibold text-mint-300">
+                        <span className="ml-auto rounded-full bg-ink-950 px-2 py-0.5 text-caption font-semibold text-mint-200 leading-none">
                           {unreadCount}
                         </span>
                       )}
@@ -298,30 +298,30 @@ export const AppShell: React.FC = () => {
 
       {/* Demo quick role switch */}
       {settings.demoMode && user && (
-        <div className="border-t border-border-subtle p-3 space-y-2 bg-bg-primary/50">
-          <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+        <div className="border-t border-border-subtle p-4 space-y-2 bg-bg-secondary/70">
+          <div className="flex items-center justify-between text-caption font-semibold uppercase tracking-wider text-text-muted">
             <span className="flex items-center gap-1">
-              <RefreshCw className="h-3 w-3" /> Demo Role Switch
+              <RefreshCw className="h-3 w-3" /> Demo Role
             </span>
             <button
               type="button"
               onClick={() => dispatch(resetDemoData())}
-              className="inline-flex items-center gap-1 text-text-secondary hover:text-ink-950 cursor-pointer"
+              className="inline-flex items-center gap-1 text-text-secondary hover:text-ink-950 cursor-pointer normal-case font-medium"
               title="Reset fictional demo data"
             >
               <RotateCcw className="h-3 w-3" /> Reset
             </button>
           </div>
-          <div className="grid grid-cols-2 gap-1.5">
+          <div className="grid grid-cols-2 gap-2">
             {(['admin', 'doctor', 'compounder', 'patient'] as UserRole[]).map((r) => (
               <button
                 key={r}
                 type="button"
                 onClick={() => handleRoleSwitch(r)}
                 className={cn(
-                  'rounded-lg px-2 py-1.5 text-[11px] font-medium capitalize transition-colors cursor-pointer',
+                  'rounded-lg px-2 py-2 text-caption font-semibold capitalize transition-colors cursor-pointer leading-none',
                   user.role === r
-                    ? 'bg-ink-950 text-mint-300'
+                    ? 'bg-ink-950 text-mint-200'
                     : 'bg-white border border-border-subtle text-text-secondary hover:text-ink-950 hover:border-border-strong'
                 )}
               >
@@ -332,9 +332,9 @@ export const AppShell: React.FC = () => {
           <button
             type="button"
             onClick={handleLogout}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-border-subtle bg-white py-2 text-xs font-medium text-text-secondary hover:text-status-danger hover:border-status-danger/30 transition-colors cursor-pointer"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-border-subtle bg-white py-2 text-caption font-semibold text-text-secondary hover:text-status-danger hover:border-status-danger/30 transition-colors cursor-pointer"
           >
-            <LogOut className="h-3.5 w-3.5" /> Sign Out
+            <LogOut className="h-4 w-4" /> Sign Out
           </button>
         </div>
       )}
@@ -342,7 +342,7 @@ export const AppShell: React.FC = () => {
   );
 
   return (
-    <div className="flex min-h-screen overflow-x-hidden bg-bg-primary text-text-primary">
+    <div className="flex min-h-screen overflow-x-hidden ambient-background text-text-primary">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:block lg:w-64 no-print">
         {renderSidebarContent()}
@@ -381,8 +381,8 @@ export const AppShell: React.FC = () => {
           Skip to main content
         </a>
         {/* Topbar */}
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-border-subtle bg-white/85 px-4 sm:px-5 lg:px-6 backdrop-blur-md no-print">
-          <div className="flex min-w-0 items-center gap-3">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-border-subtle glass-surface px-4 lg:px-6 no-print">
+          <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
@@ -391,7 +391,7 @@ export const AppShell: React.FC = () => {
             >
               <Menu className="h-4 w-4" />
             </button>
-            <nav aria-label="Breadcrumb" className="hidden sm:flex items-center gap-1.5 text-[13px] text-text-muted">
+            <nav aria-label="Breadcrumb" className="hidden sm:flex items-center gap-2 text-caption text-text-muted">
               <Link
                 to={user ? ROLE_CONFIG[user.role].defaultRoute : '/'}
                 className="font-medium text-text-secondary hover:text-ink-950 transition-colors"
@@ -419,12 +419,12 @@ export const AppShell: React.FC = () => {
             </nav>
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-2">
             {user?.role !== 'patient' && (
-              <div className="relative hidden lg:block w-56 xl:w-72">
+              <div className="relative hidden lg:block w-64 xl:w-80">
                 <form onSubmit={handleGlobalSearch}>
                   <SearchField
-                    className="h-9 bg-bg-subtle/70 text-[13px]"
+                    className="h-10 bg-bg-subtle/80 text-caption"
                     placeholder="Search patient, ID, phone..."
                     value={globalQuery}
                     onChange={(e) => {
@@ -437,9 +437,9 @@ export const AppShell: React.FC = () => {
                   />
                 </form>
                 {searchFocused && globalQuery.trim().length > 0 && (
-                  <div className="absolute right-0 left-0 top-11 z-40 overflow-hidden rounded-2xl border border-border-subtle bg-white shadow-[var(--shadow-float)]">
+                  <div className="absolute right-0 left-0 top-12 z-40 overflow-hidden rounded-2xl glass-floating">
                     {searchResults.length === 0 ? (
-                      <div className="px-4 py-3 text-xs text-text-muted">
+                      <div className="px-4 py-4 text-caption text-text-muted">
                         No matches for “{globalQuery.trim()}”. Press Enter to filter patients.
                       </div>
                     ) : (
@@ -454,11 +454,11 @@ export const AppShell: React.FC = () => {
                               setGlobalQuery('');
                               setSearchFocused(false);
                             }}
-                            className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left hover:bg-bg-primary transition-colors cursor-pointer"
+                            className="flex w-full items-center justify-between gap-2 px-4 py-2 text-left hover:bg-bg-secondary transition-colors cursor-pointer"
                           >
                             <div className="min-w-0">
-                              <div className="truncate text-xs font-semibold text-ink-950">{res.label}</div>
-                              <div className="truncate text-[11px] text-text-muted">{res.sub}</div>
+                              <div className="truncate text-caption font-semibold text-ink-950">{res.label}</div>
+                              <div className="truncate text-caption text-text-muted">{res.sub}</div>
                             </div>
                             <Badge tone="neutral">{res.badge}</Badge>
                           </button>
@@ -472,9 +472,9 @@ export const AppShell: React.FC = () => {
 
             <Badge
               tone="mint"
-              className="hidden sm:inline-flex h-9 px-3.5 gap-1.5 border border-mint-200/80 text-xs font-semibold"
+              className="hidden sm:inline-flex h-10 px-4 gap-2 text-caption font-semibold"
             >
-              <ShieldCheck className="h-3.5 w-3.5" /> Demo Sandbox
+              <ShieldCheck className="h-4 w-4" /> Demo Sandbox
             </Badge>
 
             {/* Notifications popover */}
@@ -483,11 +483,11 @@ export const AppShell: React.FC = () => {
                 type="button"
                 onClick={() => setNotifOpen((prev) => !prev)}
                 aria-label="Open notifications"
-                className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-border-strong/70 bg-white text-ink-900 shadow-2xs transition-colors hover:bg-bg-subtle cursor-pointer"
+                className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-border-strong/70 bg-white text-ink-900 shadow-2xs transition-colors hover:bg-bg-subtle cursor-pointer"
               >
                 <Bell className="h-4 w-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-mint-500 px-1 text-[10px] font-bold text-white ring-2 ring-white">
+                  <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-mint-500 px-1 text-caption font-bold text-white ring-2 ring-white leading-none">
                     {unreadCount}
                   </span>
                 )}
@@ -505,12 +505,12 @@ export const AppShell: React.FC = () => {
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: 6, scale: 0.98 }}
                       transition={{ duration: 0.15 }}
-                      className="absolute right-0 z-20 mt-2 w-[calc(100vw-2rem)] max-w-[384px] sm:w-96 overflow-hidden rounded-2xl border border-border-subtle bg-white shadow-[var(--shadow-float)]"
+                      className="absolute right-0 z-20 mt-2 w-[calc(100vw-2rem)] max-w-96 sm:w-96 overflow-hidden rounded-2xl glass-floating"
                     >
-                      <div className="flex items-center justify-between border-b border-border-subtle px-4 py-3">
+                      <div className="flex items-center justify-between border-b border-border-subtle px-4 py-4">
                         <div>
-                          <div className="text-sm font-semibold text-ink-950">Notifications</div>
-                          <div className="text-[11px] text-text-muted">
+                          <div className="text-body font-semibold text-ink-950">Notifications</div>
+                          <div className="text-caption text-text-muted">
                             Simulated alerts · No external delivery
                           </div>
                         </div>
@@ -527,7 +527,7 @@ export const AppShell: React.FC = () => {
                                 })
                               )
                             }
-                            className="text-xs font-medium text-mint-700 hover:underline cursor-pointer"
+                            className="text-caption font-semibold text-mint-700 hover:underline cursor-pointer"
                           >
                             Mark all read
                           </button>
@@ -545,31 +545,31 @@ export const AppShell: React.FC = () => {
                                 dispatch(markNotificationRead({ id: n.id, userId: user.id }))
                               }
                               className={cn(
-                                'w-full px-4 py-3 text-left transition-colors hover:bg-bg-primary cursor-pointer',
-                                !isRead && 'bg-mint-50/70'
+                                'w-full px-4 py-4 text-left transition-colors hover:bg-bg-secondary cursor-pointer',
+                                !isRead && 'bg-mint-50/80'
                               )}
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs font-semibold text-ink-950">{n.title}</span>
+                                <span className="text-caption font-semibold text-ink-950">{n.title}</span>
                                 {!isRead && (
                                   <span className="h-2 w-2 shrink-0 rounded-full bg-mint-500" />
                                 )}
                               </div>
-                              <p className="mt-1 text-xs text-text-secondary leading-relaxed">
+                              <p className="mt-1 text-caption text-text-secondary leading-relaxed">
                                 {n.message}
                               </p>
-                              <div className="mt-1.5 text-[10px] text-text-muted">
+                              <div className="mt-2 text-caption text-text-muted">
                                 {formatDateTime(n.createdAt)} · Simulated
                               </div>
                             </button>
                           );
                         })}
                       </div>
-                      <div className="border-t border-border-subtle px-4 py-2.5 text-center">
+                      <div className="border-t border-border-subtle px-4 py-2 text-center">
                         <Link
                           to="/notifications"
                           onClick={() => setNotifOpen(false)}
-                          className="text-xs font-semibold text-ink-950 hover:text-mint-700"
+                          className="text-caption font-semibold text-ink-950 hover:text-mint-700"
                         >
                           View notification center →
                         </Link>
@@ -586,7 +586,7 @@ export const AppShell: React.FC = () => {
         {lastError && (
           <div
             role="alert"
-            className="mx-4 mt-4 sm:mx-6 lg:mx-8 flex items-center justify-between gap-3 rounded-2xl border border-status-danger/25 bg-status-danger-bg px-4 py-3 text-xs font-medium text-status-danger no-print"
+            className="mx-4 mt-4 sm:mx-6 lg:mx-8 flex items-center justify-between gap-4 rounded-2xl border border-status-danger/25 bg-status-danger-bg px-4 py-4 text-caption font-semibold text-status-danger no-print"
           >
             <span>{lastError}</span>
             <button
@@ -595,13 +595,13 @@ export const AppShell: React.FC = () => {
               className="rounded-full p-1 hover:bg-white/60 cursor-pointer"
               aria-label="Dismiss error"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="h-4 w-4" />
             </button>
           </div>
         )}
 
         {/* Page content */}
-        <main id="main-content" className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-4 sm:px-5 lg:px-6 lg:py-5">
+        <main id="main-content" className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           <motion.div
             key={location.pathname}
             initial={{ opacity: 0, y: 8 }}

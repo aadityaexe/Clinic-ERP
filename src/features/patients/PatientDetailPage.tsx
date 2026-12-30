@@ -124,7 +124,7 @@ export const PatientDetailPage: React.FC = () => {
               {getInitials(patient.fullName)}
             </div>
             <div className="space-y-1.5">
-              <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-mint-300">
+              <div className="font-mono text-caption uppercase tracking-[0.18em] text-mint-300">
                 {patient.patientCode}
               </div>
               <h1 className="font-display text-2xl sm:text-3xl font-bold text-white leading-tight">
@@ -136,7 +136,7 @@ export const PatientDetailPage: React.FC = () => {
                 <strong className="text-white">{assignedDoc?.name ?? 'Unassigned'}</strong>
               </p>
               {patient.allergies.length > 0 && (
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-red-500/20 border border-red-400/30 px-2.5 py-0.5 text-[11px] font-medium text-red-100">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-red-500/20 border border-red-400/30 px-2.5 py-0.5 text-caption font-medium text-red-100">
                   <AlertTriangle className="h-3 w-3" /> Allergy Alert:{' '}
                   {patient.allergies.join(', ')}
                 </div>
@@ -237,9 +237,9 @@ export const PatientDetailPage: React.FC = () => {
                   onClick={() => setTab('consultations')}
                   className="rounded-2xl border border-border-subtle bg-white p-3.5 text-left shadow-[var(--shadow-card)] hover:border-ink-950/25 transition-colors cursor-pointer"
                 >
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">Visits & EMR</div>
+                  <div className="text-caption font-semibold uppercase tracking-wider text-text-muted">Visits & EMR</div>
                   <div className="mt-1 font-display text-2xl font-bold text-ink-950">{patConsults.length}</div>
-                  <div className="text-[11px] text-mint-700 font-medium">Open history →</div>
+                  <div className="text-caption text-mint-700 font-medium">Open history →</div>
                 </button>
               )}
               {can('prescriptions:read:clinic') && (
@@ -248,9 +248,9 @@ export const PatientDetailPage: React.FC = () => {
                   onClick={() => setTab('prescriptions')}
                   className="rounded-2xl border border-border-subtle bg-white p-3.5 text-left shadow-[var(--shadow-card)] hover:border-ink-950/25 transition-colors cursor-pointer"
                 >
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">Prescriptions</div>
+                  <div className="text-caption font-semibold uppercase tracking-wider text-text-muted">Prescriptions</div>
                   <div className="mt-1 font-display text-2xl font-bold text-ink-950">{patRx.length}</div>
-                  <div className="text-[11px] text-mint-700 font-medium">View orders →</div>
+                  <div className="text-caption text-mint-700 font-medium">View orders →</div>
                 </button>
               )}
               {can('billing:read:clinic') && (
@@ -259,9 +259,9 @@ export const PatientDetailPage: React.FC = () => {
                   onClick={() => setTab('billing')}
                   className="rounded-2xl border border-border-subtle bg-white p-3.5 text-left shadow-[var(--shadow-card)] hover:border-ink-950/25 transition-colors cursor-pointer"
                 >
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">Pending Dues</div>
+                  <div className="text-caption font-semibold uppercase tracking-wider text-text-muted">Pending Dues</div>
                   <div className="mt-1 font-display text-2xl font-bold text-ink-950">{formatCurrency(pendingDues)}</div>
-                  <div className="text-[11px] text-mint-700 font-medium">{patInvoices.length} invoice(s) →</div>
+                  <div className="text-caption text-mint-700 font-medium">{patInvoices.length} invoice(s) →</div>
                 </button>
               )}
               <button
@@ -269,9 +269,9 @@ export const PatientDetailPage: React.FC = () => {
                 onClick={() => setTab('documents')}
                 className="rounded-2xl border border-border-subtle bg-white p-3.5 text-left shadow-[var(--shadow-card)] hover:border-ink-950/25 transition-colors cursor-pointer"
               >
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">Documents</div>
+                <div className="text-caption font-semibold uppercase tracking-wider text-text-muted">Documents</div>
                 <div className="mt-1 font-display text-2xl font-bold text-ink-950">{patient.documents.length}</div>
-                <div className="text-[11px] text-mint-700 font-medium">Reports & files →</div>
+                <div className="text-caption text-mint-700 font-medium">Reports & files →</div>
               </button>
             </div>
 
@@ -280,7 +280,7 @@ export const PatientDetailPage: React.FC = () => {
               <Card padding="md" className="space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="font-display text-sm font-bold text-ink-950">Latest Recorded Vitals</h2>
-                  <span className="text-[11px] text-text-muted">
+                  <span className="text-caption text-text-muted">
                     From {formatDate(latestConsult.date)} · {latestConsult.diagnosis}
                   </span>
                 </div>
@@ -541,11 +541,11 @@ export const PatientDetailPage: React.FC = () => {
               <Card key={doc.id} padding="md" className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Badge tone="neutral">{doc.category}</Badge>
-                  <span className="text-[11px] text-text-muted">{doc.fileSize}</span>
+                  <span className="text-caption text-text-muted">{doc.fileSize}</span>
                 </div>
                 <div className="font-semibold text-sm text-ink-950">{doc.title}</div>
                 {doc.notes && <p className="text-xs text-text-secondary">{doc.notes}</p>}
-                <div className="pt-2 text-[11px] text-text-muted border-t border-border-subtle">
+                <div className="pt-2 text-caption text-text-muted border-t border-border-subtle">
                   {formatDate(doc.uploadedAt)} · By {doc.uploadedBy}
                 </div>
               </Card>

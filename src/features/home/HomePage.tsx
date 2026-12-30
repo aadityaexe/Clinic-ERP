@@ -210,21 +210,21 @@ export const HomePage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-bg-primary text-text-primary">
+    <div className="min-h-screen ambient-background text-text-primary">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-30 border-b border-border-subtle bg-white/85 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Link to="/" className="flex items-center gap-2.5">
-            <BrandLogo className="h-7 w-auto" />
+      <header className="sticky top-0 z-30 border-b border-border-subtle glass-surface">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+          <Link to="/" className="flex items-center gap-2">
+            <BrandLogo className="h-8 w-auto" />
             <div>
-              <span className="font-display text-sm font-bold text-ink-950">Nexmool</span>
-              <span className="ml-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-mint-700">
+              <span className="font-display text-body font-bold text-ink-950">Nexmool</span>
+              <span className="ml-2 text-caption font-semibold uppercase tracking-[0.14em] text-mint-700">
                 Clinic ERP
               </span>
             </div>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-6 text-xs font-medium text-text-secondary">
+          <nav className="hidden md:flex items-center gap-6 text-caption font-semibold text-text-secondary">
             <a href="#why" className="hover:text-ink-950 transition-colors">Overview</a>
             <a href="#features" className="hover:text-ink-950 transition-colors">Features</a>
             <a href="#workflow" className="hover:text-ink-950 transition-colors">Workflow</a>
@@ -259,7 +259,7 @@ export const HomePage: React.FC = () => {
               <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight leading-[1.06] text-ink-950">
                 Modern clinic operations, connected from check-in to refill.
               </h1>
-              <p className="max-w-xl text-sm sm:text-[15px] text-text-secondary leading-relaxed">
+              <p className="max-w-xl text-sm sm:text-body text-text-secondary leading-relaxed">
                 <strong>Nexmool Clinic ERP</strong> is an end-to-end web platform tailored for
                 independent 1–2 doctor clinics. It replaces disconnected registers, spreadsheets,
                 and manual follow-up calls with one synchronized workspace spanning reception,
@@ -307,34 +307,34 @@ export const HomePage: React.FC = () => {
                   className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-mint-300/20 blur-3xl"
                 />
                 <div className="relative z-10 flex items-center justify-between">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-mint-300">
+                  <span className="text-caption font-semibold uppercase tracking-[0.14em] text-mint-300">
                     Platform Architecture Snapshot
                   </span>
                   <Badge tone="dark">4 Roles</Badge>
                 </div>
                 <div className="relative z-10 grid grid-cols-2 gap-3">
                   <div className="rounded-xl border border-white/10 bg-white/5 p-3">
-                    <div className="text-[11px] text-white/60">Integrated Modules</div>
+                    <div className="text-caption text-white/60">Integrated Modules</div>
                     <div className="mt-1 font-display text-2xl font-bold text-white">24</div>
-                    <div className="text-[11px] text-mint-300">Shared Redux state</div>
+                    <div className="text-caption text-mint-300">Shared Redux state</div>
                   </div>
                   <div className="rounded-xl border border-white/10 bg-white/5 p-3">
-                    <div className="text-[11px] text-white/60">Regression Tests</div>
+                    <div className="text-caption text-white/60">Regression Tests</div>
                     <div className="mt-1 font-display text-2xl font-bold text-white">19/19</div>
-                    <div className="text-[11px] text-mint-300">Passing Vitest suite</div>
+                    <div className="text-caption text-mint-300">Passing Vitest suite</div>
                   </div>
                   <div className="rounded-xl border border-white/10 bg-white/5 p-3">
-                    <div className="text-[11px] text-white/60">Dispensing Safety</div>
+                    <div className="text-caption text-white/60">Dispensing Safety</div>
                     <div className="mt-1 font-display text-base font-bold text-white">FEFO Ledger</div>
-                    <div className="text-[11px] text-white/60">Blocks expired batches</div>
+                    <div className="text-caption text-white/60">Blocks expired batches</div>
                   </div>
                   <div className="rounded-xl border border-white/10 bg-white/5 p-3">
-                    <div className="text-[11px] text-white/60">Billing Control</div>
+                    <div className="text-caption text-white/60">Billing Control</div>
                     <div className="mt-1 font-display text-base font-bold text-white">Refund Ledger</div>
-                    <div className="text-[11px] text-white/60">Bounded & audited</div>
+                    <div className="text-caption text-white/60">Bounded & audited</div>
                   </div>
                 </div>
-                <p className="relative z-10 text-[11px] text-white/55 border-t border-white/10 pt-3">
+                <p className="relative z-10 text-caption text-white/55 border-t border-white/10 pt-3">
                   Demo build powered by React 19, TypeScript, Redux Toolkit, React Router 7, Tailwind CSS 4, and Framer Motion 12.
                 </p>
               </Card>
@@ -357,7 +357,7 @@ export const HomePage: React.FC = () => {
         {/* Features Grid */}
         <section id="features" className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
           <div className="mb-5 space-y-1">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-mint-700">
+            <div className="text-caption font-semibold uppercase tracking-[0.14em] text-mint-700">
               Detailed Module Breakdown
             </div>
             <h2 className="font-display text-2xl sm:text-3xl font-bold text-ink-950">
@@ -374,7 +374,7 @@ export const HomePage: React.FC = () => {
                   <h3 className="font-display text-sm font-bold text-ink-950">{f.title}</h3>
                   <p className="text-xs text-text-secondary leading-relaxed">{f.description}</p>
                 </div>
-                <ul className="space-y-1 border-t border-border-subtle pt-2.5 text-[11px] text-ink-900">
+                <ul className="space-y-1 border-t border-border-subtle pt-2.5 text-caption text-ink-900">
                   {f.highlights.map((h) => (
                     <li key={h} className="flex items-center gap-1.5">
                       <CheckCircle2 className="h-3 w-3 shrink-0 text-mint-600" />
@@ -391,7 +391,7 @@ export const HomePage: React.FC = () => {
         <section id="workflow" className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
           <Card variant="dark" padding="lg" className="space-y-5">
             <div className="space-y-1">
-              <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-mint-300">
+              <div className="text-caption font-semibold uppercase tracking-[0.14em] text-mint-300">
                 End-to-End Journey
               </div>
               <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
@@ -416,7 +416,7 @@ export const HomePage: React.FC = () => {
         {/* Role Workspaces */}
         <section id="roles" className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
           <div className="mb-5 space-y-1">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-mint-700">
+            <div className="text-caption font-semibold uppercase tracking-[0.14em] text-mint-700">
               Try It Live
             </div>
             <h2 className="font-display text-2xl sm:text-3xl font-bold text-ink-950">
@@ -448,7 +448,7 @@ export const HomePage: React.FC = () => {
         <section id="reviews" className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
             <div className="space-y-1">
-              <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-mint-700">
+              <div className="text-caption font-semibold uppercase tracking-[0.14em] text-mint-700">
                 Feedback
               </div>
               <h2 className="font-display text-2xl sm:text-3xl font-bold text-ink-950">
@@ -466,13 +466,13 @@ export const HomePage: React.FC = () => {
                       <Star key={i} className="h-3.5 w-3.5 fill-current" />
                     ))}
                   </div>
-                  <p className="text-xs sm:text-[13px] text-ink-900 leading-relaxed">
+                  <p className="text-xs sm:text-body text-ink-900 leading-relaxed">
                     “{rev.quote}”
                   </p>
                 </div>
                 <div className="border-t border-border-subtle pt-2.5">
                   <div className="text-xs font-bold text-ink-950">{rev.name}</div>
-                  <div className="text-[11px] text-text-muted">{rev.role}</div>
+                  <div className="text-caption text-text-muted">{rev.role}</div>
                 </div>
               </Card>
             ))}
@@ -510,7 +510,7 @@ export const HomePage: React.FC = () => {
         {/* FAQ */}
         <section id="faq" className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
           <div className="mb-5 space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-mint-700">
+            <div className="inline-flex items-center gap-1.5 text-caption font-semibold uppercase tracking-[0.14em] text-mint-700">
               <HelpCircle className="h-3.5 w-3.5" /> Frequently Asked Questions
             </div>
             <h2 className="font-display text-2xl sm:text-3xl font-bold text-ink-950">

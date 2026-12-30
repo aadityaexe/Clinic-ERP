@@ -30,7 +30,7 @@ export const DoctorDashboard: React.FC = () => {
   const refillDue = selectRefillReviewSchedules(medicationSchedules);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PageHeader
         eyebrow="Clinical Workspace"
         title={`Good morning, ${user?.name ?? 'Doctor'}.`}
@@ -83,20 +83,20 @@ export const DoctorDashboard: React.FC = () => {
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Waiting Queue */}
         <Card className="lg:col-span-7" padding="lg">
-          <div className="mb-5 flex items-center justify-between">
+          <div className="mb-6 flex items-center justify-between">
             <div>
-              <h2 className="font-display text-lg font-bold text-ink-950">Today’s Queue</h2>
-              <p className="text-xs text-text-secondary">Call patients directly into consultation</p>
+              <h2 className="text-heading font-bold text-ink-950">Today’s Queue</h2>
+              <p className="text-caption text-text-secondary">Call patients directly into consultation</p>
             </div>
-            <Link to="/queue" className="text-xs font-semibold text-mint-700 hover:underline">
+            <Link to="/queue" className="text-caption font-semibold text-mint-700 hover:underline">
               Full queue →
             </Link>
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-4">
             {queue
               .filter((q) => q.status !== 'Completed')
               .map((entry) => {
@@ -104,17 +104,17 @@ export const DoctorDashboard: React.FC = () => {
                 return (
                   <div
                     key={entry.id}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-border-subtle bg-bg-primary/60 p-4"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-border-subtle bg-bg-secondary/70 p-4"
                   >
-                    <div className="flex items-center gap-3.5">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-ink-950 font-display text-sm font-bold text-mint-300">
+                    <div className="flex items-center gap-4">
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-ink-950 font-display text-caption font-bold text-mint-200">
                         #{entry.tokenNumber}
                       </div>
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
                           <Link
                             to={`/patients/${entry.patientId}`}
-                            className="font-semibold text-sm text-ink-950 hover:text-mint-700"
+                            className="font-semibold text-body text-ink-950 hover:text-mint-700"
                           >
                             {pat?.fullName ?? 'Patient'}
                           </Link>
@@ -131,12 +131,12 @@ export const DoctorDashboard: React.FC = () => {
                             {entry.status}
                           </Badge>
                         </div>
-                        <div className="mt-0.5 text-xs text-text-secondary">
+                        <div className="mt-1 text-caption text-text-secondary">
                           {pat ? `${calculateAge(pat.dob)} yrs · ${pat.gender}` : ''} · Checked in at{' '}
                           {entry.checkInTime}
                         </div>
                         {pat && pat.allergies.length > 0 && (
-                          <div className="mt-1 text-[11px] font-medium text-status-danger">
+                          <div className="mt-1 text-caption font-semibold text-status-danger">
                             Allergy: {pat.allergies.join(', ')}
                           </div>
                         )}
@@ -188,40 +188,40 @@ export const DoctorDashboard: React.FC = () => {
         <Card variant="dark" className="lg:col-span-5 flex flex-col justify-between" padding="lg">
           <div>
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-[0.14em] text-mint-300">
+              <span className="text-caption font-semibold uppercase tracking-[0.14em] text-mint-200">
                 Active Consultation
               </span>
-              <Stethoscope className="h-4 w-4 text-mint-300" />
+              <Stethoscope className="h-4 w-4 text-mint-200" />
             </div>
 
             {activePatient ? (
-              <div className="mt-5 space-y-4">
+              <div className="mt-6 space-y-4">
                 <div>
-                  <h3 className="font-display text-2xl font-bold text-white">
+                  <h3 className="text-heading font-bold text-white">
                     {activePatient.fullName}
                   </h3>
-                  <p className="text-sm text-white/60">
+                  <p className="text-caption text-white/70 mt-1">
                     {activePatient.patientCode} · {calculateAge(activePatient.dob)} yrs · Blood{' '}
                     {activePatient.bloodGroup}
                   </p>
                 </div>
-                <div className="rounded-2xl bg-white/5 border border-white/10 p-4 space-y-2 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-white/60">Allergies</span>
+                <div className="rounded-2xl bg-white/5 border border-white/10 p-4 space-y-2 text-caption">
+                  <div className="flex justify-between gap-2">
+                    <span className="text-white/65">Allergies</span>
                     <span className="font-semibold text-mint-200">
                       {activePatient.allergies.join(', ') || 'None recorded'}
                     </span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-white/60">Conditions</span>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-white/65">Conditions</span>
                     <span className="font-medium text-white text-right">
                       {activePatient.chronicConditions.join(', ') || 'None'}
                     </span>
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-2.5 pt-2">
+                <div className="flex flex-wrap gap-2 pt-2">
                   <Link to={`/patients/${activePatient.id}`}>
-                    <Button variant="mint" size="sm" rightIcon={<ArrowRight className="h-3.5 w-3.5" />}>
+                    <Button variant="mint" size="sm" rightIcon={<ArrowRight className="h-4 w-4" />}>
                       Open Full Chart
                     </Button>
                   </Link>
@@ -237,13 +237,13 @@ export const DoctorDashboard: React.FC = () => {
                 </div>
               </div>
             ) : (
-              <div className="mt-8 text-sm text-white/60">
+              <div className="mt-8 text-body text-white/65">
                 No patient currently in consultation. Call the next token from the queue.
               </div>
             )}
           </div>
 
-          <div className="mt-6 border-t border-white/10 pt-4 text-xs text-white/50">
+          <div className="mt-6 border-t border-white/10 pt-4 text-caption text-white/60">
             Signed notes & prescriptions preserve immutable version history.
           </div>
         </Card>

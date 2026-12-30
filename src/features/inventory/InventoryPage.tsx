@@ -202,7 +202,7 @@ export const InventoryPage: React.FC = () => {
           <Card padding="none" className="hidden md:block overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[780px] text-left text-sm">
-              <thead className="border-b border-border-subtle bg-bg-primary/70 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+              <thead className="border-b border-border-subtle bg-bg-primary/70 text-caption font-semibold uppercase tracking-wider text-text-muted">
                 <tr>
                   <th className="px-6 py-3.5">Medicine</th>
                   <th className="px-4 py-3.5">Category</th>
@@ -315,7 +315,7 @@ export const InventoryPage: React.FC = () => {
                 >
                   {m.quantityChange > 0 ? `+${m.quantityChange}` : m.quantityChange}
                 </div>
-                <div className="text-[11px] text-text-muted">{formatDateTime(m.recordedAt)}</div>
+                <div className="text-caption text-text-muted">{formatDateTime(m.recordedAt)}</div>
               </div>
             </div>
           ))}
@@ -358,7 +358,7 @@ export const InventoryPage: React.FC = () => {
               {formError}
             </div>
           )}
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-mint-50 border border-mint-200/70 px-3 py-1 text-[11px] font-semibold text-mint-700">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-mint-50 border border-mint-200/70 px-3 py-1 text-caption font-semibold text-mint-700">
             Smart defaults applied — override any field as needed
           </div>
 
@@ -386,7 +386,7 @@ export const InventoryPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleRegenerateBatch}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-mint-700 hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 text-caption font-medium text-mint-700 hover:underline cursor-pointer"
                 >
                   <RefreshCw className="h-3 w-3" /> Auto-generate
                 </button>
@@ -419,7 +419,7 @@ export const InventoryPage: React.FC = () => {
                           expiryDate: format(addMonths(new Date(), months), 'yyyy-MM-dd'),
                         }))
                       }
-                      className="rounded-full bg-bg-subtle px-1.5 py-0.5 text-[10px] font-semibold text-text-secondary hover:bg-mint-100 hover:text-mint-700 transition-colors cursor-pointer"
+                      className="rounded-full bg-bg-subtle px-1.5 py-0.5 text-caption font-semibold text-text-secondary hover:bg-mint-100 hover:text-mint-700 transition-colors cursor-pointer"
                     >
                       +{months === 12 ? '1y' : months === 24 ? '2y' : '6m'}
                     </button>

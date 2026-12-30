@@ -577,7 +577,7 @@ export const PatientPortalPage: React.FC = () => {
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                       <Link
                         to={`/portal/medications/${sched.id}`}
-                        className="text-[11px] font-semibold text-text-secondary hover:text-ink-950"
+                        className="text-caption font-semibold text-text-secondary hover:text-ink-950"
                       >
                         View schedule →
                       </Link>
@@ -639,7 +639,7 @@ export const PatientPortalPage: React.FC = () => {
                     <Bell className="h-5 w-5" />
                   </div>
                   <div>
-                    <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-mint-300">
+                    <div className="text-caption font-semibold uppercase tracking-[0.14em] text-mint-300">
                       Next Reminder Today · {dueTodayCount} due
                     </div>
                     <div className="font-display text-base font-bold text-white mt-0.5">
@@ -797,7 +797,7 @@ export const PatientPortalPage: React.FC = () => {
                     <Badge tone={fu.status === 'Requested' ? 'info' : 'mint'}>{fu.status}</Badge>
                   </div>
                   <div className="text-xs text-text-secondary">{fu.reason}</div>
-                  <div className="text-[11px] text-text-muted">{fu.channel}</div>
+                  <div className="text-caption text-text-muted">{fu.channel}</div>
                 </div>
               ))
             )}
@@ -868,12 +868,12 @@ export const PatientPortalPage: React.FC = () => {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <Badge tone="neutral">{doc.category}</Badge>
-                    <span className="text-[11px] text-text-muted">{doc.fileSize}</span>
+                    <span className="text-caption text-text-muted">{doc.fileSize}</span>
                   </div>
                   <div className="font-semibold text-sm text-ink-950">{doc.title}</div>
                   {doc.notes && <p className="text-xs text-text-secondary">{doc.notes}</p>}
                 </div>
-                <div className="flex items-center justify-between pt-3 border-t border-border-subtle text-[11px] text-text-muted">
+                <div className="flex items-center justify-between pt-3 border-t border-border-subtle text-caption text-text-muted">
                   <span>{formatDate(doc.uploadedAt)}</span>
                   <Link to={`/portal/reports/${doc.id}`}>
                     <Button
@@ -918,7 +918,7 @@ export const PatientPortalPage: React.FC = () => {
                       <div className="font-display text-lg font-bold text-ink-950">
                         {formatCurrency(inv.totalAmount)}
                       </div>
-                      <div className="text-[11px] text-text-secondary">
+                      <div className="text-caption text-text-secondary">
                         Paid {formatCurrency(inv.paidAmount)}
                         {bal > 0 ? ` · Due ${formatCurrency(bal)}` : ''}
                       </div>

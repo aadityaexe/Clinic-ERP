@@ -40,7 +40,7 @@ export const AuditLogsPage: React.FC = () => {
       <Card padding="none" className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-sm">
-            <thead className="border-b border-border-subtle bg-bg-primary/70 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+            <thead className="border-b border-border-subtle bg-bg-primary/70 text-caption font-semibold uppercase tracking-wider text-text-muted">
               <tr>
                 <th className="px-6 py-3.5">Timestamp</th>
                 <th className="px-4 py-3.5">Actor</th>
@@ -57,7 +57,7 @@ export const AuditLogsPage: React.FC = () => {
                   </td>
                   <td className="px-4 py-3.5">
                     <div className="font-semibold text-xs text-ink-950">{log.actorName}</div>
-                    <div className="text-[11px] text-text-muted capitalize">{log.actorRole}</div>
+                    <div className="text-caption text-text-muted capitalize">{log.actorRole}</div>
                   </td>
                   <td className="px-4 py-3.5">
                     <Badge tone={log.severity === 'warning' ? 'warning' : log.severity === 'critical' ? 'danger' : 'mint'}>

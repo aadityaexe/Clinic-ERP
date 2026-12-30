@@ -30,7 +30,7 @@ export const CompounderDashboard: React.FC = () => {
   ).length;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PageHeader
         eyebrow="Front Desk & Pharmacy"
         title="Reception & dispensing desk."
@@ -85,41 +85,41 @@ export const CompounderDashboard: React.FC = () => {
       </div>
 
       {/* RBAC Guard Banner */}
-      <Card variant="subtle" padding="sm" className="flex items-center gap-3">
-        <ShieldAlert className="h-5 w-5 text-ink-700 shrink-0" />
-        <p className="text-xs sm:text-sm text-text-secondary">
+      <Card variant="glass" padding="md" className="flex items-center gap-4">
+        <ShieldAlert className="h-5 w-5 text-mint-700 shrink-0" />
+        <p className="text-caption text-text-secondary">
           <strong className="text-ink-950">RBAC Active:</strong> Compounder accounts can check in
           patients, collect payments, and dispense medicines, but cannot alter doctor-authorized
           prescriptions or signed clinical notes.
         </p>
       </Card>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Dispensing Queue */}
         <Card padding="lg">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-display text-lg font-bold text-ink-950">Dispensing Queue</h2>
-            <Link to="/prescriptions" className="text-xs font-semibold text-mint-700 hover:underline">
+            <h2 className="text-heading font-bold text-ink-950">Dispensing Queue</h2>
+            <Link to="/prescriptions" className="text-caption font-semibold text-mint-700 hover:underline">
               View all Rx →
             </Link>
           </div>
           {readyToDispense.length === 0 ? (
-            <p className="text-sm text-text-secondary">All signed prescriptions have been dispensed.</p>
+            <p className="text-body text-text-secondary">All signed prescriptions have been dispensed.</p>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-4">
               {readyToDispense.map((rx) => {
                 const pat = patients.find((p) => p.id === rx.patientId);
                 return (
                   <div
                     key={rx.id}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-border-subtle bg-bg-primary/60 p-4"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-border-subtle bg-bg-secondary/70 p-4"
                   >
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold text-sm text-ink-950">{rx.rxNumber}</span>
+                        <span className="font-semibold text-body text-ink-950">{rx.rxNumber}</span>
                         <Badge tone="mint">{rx.items.length} item(s)</Badge>
                       </div>
-                      <div className="mt-0.5 text-xs text-text-secondary">
+                      <div className="mt-1 text-caption text-text-secondary">
                         {pat?.fullName} · {rx.diagnosisSummary}
                       </div>
                     </div>
@@ -140,34 +140,34 @@ export const CompounderDashboard: React.FC = () => {
         {/* Open Invoices */}
         <Card padding="lg">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-display text-lg font-bold text-ink-950">Open Invoices</h2>
-            <Link to="/billing" className="text-xs font-semibold text-mint-700 hover:underline">
+            <h2 className="text-heading font-bold text-ink-950">Open Invoices</h2>
+            <Link to="/billing" className="text-caption font-semibold text-mint-700 hover:underline">
               Billing desk →
             </Link>
           </div>
-          <div className="space-y-3">
+          <div className="space-y-4">
             {pendingInvoices.map((inv) => {
               const pat = patients.find((p) => p.id === inv.patientId);
               const balance = inv.totalAmount - inv.paidAmount;
               return (
                 <div
                   key={inv.id}
-                  className="flex items-center justify-between rounded-2xl border border-border-subtle bg-bg-primary/60 p-4"
+                  className="flex items-center justify-between rounded-2xl border border-border-subtle bg-bg-secondary/70 p-4"
                 >
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold text-sm text-ink-950">{inv.invoiceNumber}</span>
+                      <span className="font-semibold text-body text-ink-950">{inv.invoiceNumber}</span>
                       <Badge tone={inv.status === 'Partial' ? 'warning' : 'danger'}>{inv.status}</Badge>
                     </div>
-                    <div className="mt-0.5 text-xs text-text-secondary">
+                    <div className="mt-1 text-caption text-text-secondary">
                       {pat?.fullName} · Total {formatCurrency(inv.totalAmount)}
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="font-display text-sm font-bold text-ink-950">
+                    <div className="text-heading font-bold text-ink-950 tabular-nums">
                       {formatCurrency(balance)}
                     </div>
-                    <div className="text-[11px] text-text-muted">Balance due</div>
+                    <div className="text-caption text-text-muted">Balance due</div>
                   </div>
                 </div>
               );

@@ -221,7 +221,7 @@ export const PatientsPage: React.FC = () => {
                   </Badge>
                 )}
                 <div className="flex items-center justify-between pt-2 border-t border-border-subtle">
-                  <span className="text-[11px] text-text-muted">
+                  <span className="text-caption text-text-muted">
                     Last visit: {formatDate(p.lastVisitAt)}
                   </span>
                   <Link to={`/patients/${p.id}`}>
@@ -238,7 +238,7 @@ export const PatientsPage: React.FC = () => {
           <Card padding="none" className="hidden md:block overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left text-sm">
-              <thead className="border-b border-border-subtle bg-bg-primary/70 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+              <thead className="border-b border-border-subtle bg-bg-primary/70 text-caption font-semibold uppercase tracking-wider text-text-muted">
                 <tr>
                   <th className="px-6 py-3.5">Patient</th>
                   <th className="px-4 py-3.5">ID / Blood</th>

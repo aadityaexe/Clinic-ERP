@@ -19,22 +19,20 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   return (
     <div
       className={cn(
-        'flex flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between pb-3',
+        'flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between pb-4',
         className
       )}
     >
-      <div className="space-y-1">
+      <div className="space-y-2">
         {eyebrow && (
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-mint-700">
+          <div className="inline-flex items-center gap-2 text-caption font-semibold uppercase tracking-[0.14em] text-mint-700">
             <span className="h-1.5 w-1.5 rounded-full bg-mint-500" />
             {eyebrow}
           </div>
         )}
-        <h1 className="font-display text-2xl sm:text-[1.75rem] font-bold tracking-tight text-ink-950 leading-[1.15]">
-          {title}
-        </h1>
+        <h1 className="text-display font-bold text-ink-950">{title}</h1>
         {description && (
-          <p className="max-w-2xl text-[13px] sm:text-sm text-text-secondary leading-snug">
+          <p className="max-w-2xl text-body text-text-secondary leading-relaxed">
             {description}
           </p>
         )}

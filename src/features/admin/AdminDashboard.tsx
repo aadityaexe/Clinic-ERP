@@ -40,7 +40,7 @@ export const AdminDashboard: React.FC = () => {
   const refillAlerts = selectRefillReviewSchedules(medicationSchedules);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PageHeader
         eyebrow="Executive Control"
         title="Clinic operations at a glance."
@@ -95,13 +95,13 @@ export const AdminDashboard: React.FC = () => {
       </div>
 
       {/* Main Asymmetric Section */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Revenue Trend Chart */}
-        <Card className="lg:col-span-8" padding="lg">
+        <Card variant="glass" className="lg:col-span-8" padding="lg">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="font-display text-lg font-bold text-ink-950">Weekly Revenue & Footfall</h2>
-              <p className="text-xs text-text-secondary">Simulated outpatient billing snapshot</p>
+              <h2 className="text-heading font-bold text-ink-950">Weekly Revenue & Footfall</h2>
+              <p className="text-caption text-text-secondary">Simulated outpatient billing snapshot</p>
             </div>
             <Badge tone="mint">Last 6 working days</Badge>
           </div>
@@ -141,20 +141,20 @@ export const AdminDashboard: React.FC = () => {
         <Card className="lg:col-span-4 flex flex-col justify-between" padding="lg">
           <div>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-display text-lg font-bold text-ink-950">Inventory Watch</h2>
+              <h2 className="text-heading font-bold text-ink-950">Inventory Watch</h2>
               <Package className="h-4 w-4 text-text-muted" />
             </div>
-            <div className="space-y-3">
+            <div className="space-y-4">
               {lowStockItems.map((item) => {
                 const qty = item.batches.reduce((s, b) => s + b.quantity, 0);
                 return (
                   <div
                     key={item.id}
-                    className="flex items-center justify-between rounded-2xl bg-bg-primary p-3.5 border border-border-subtle"
+                    className="flex items-center justify-between rounded-2xl bg-bg-secondary p-4 border border-border-subtle"
                   >
                     <div>
-                      <div className="text-sm font-semibold text-ink-950">{item.brandName}</div>
-                      <div className="text-xs text-text-secondary">
+                      <div className="text-body font-semibold text-ink-950">{item.brandName}</div>
+                      <div className="text-caption text-text-secondary">
                         Reorder at {item.reorderLevel} {item.unit}s
                       </div>
                     </div>
@@ -167,19 +167,19 @@ export const AdminDashboard: React.FC = () => {
               {refillAlerts.map((sched) => (
                 <div
                   key={sched.id}
-                  className="flex items-center justify-between rounded-2xl bg-mint-50 p-3.5 border border-mint-200/70"
+                  className="flex items-center justify-between rounded-2xl bg-mint-50 p-4 border border-mint-200/70"
                 >
                   <div>
-                    <div className="text-sm font-semibold text-ink-950">{sched.medicineName}</div>
-                    <div className="text-xs text-mint-700">Refill review pending (no auto-renew)</div>
+                    <div className="text-body font-semibold text-ink-950">{sched.medicineName}</div>
+                    <div className="text-caption text-mint-700">Refill review pending (no auto-renew)</div>
                   </div>
                   <Badge tone="mint">{sched.actualRemainingUnits} left</Badge>
                 </div>
               ))}
             </div>
           </div>
-          <Link to="/inventory" className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-ink-950 hover:text-mint-700">
-            Manage pharmacy stock <ArrowUpRight className="h-3.5 w-3.5" />
+          <Link to="/inventory" className="mt-6 inline-flex items-center gap-2 text-caption font-semibold text-ink-950 hover:text-mint-700">
+            Manage pharmacy stock <ArrowUpRight className="h-4 w-4" />
           </Link>
         </Card>
       </div>
@@ -188,8 +188,8 @@ export const AdminDashboard: React.FC = () => {
       <Card padding="lg">
         <div className="mb-4 flex items-center justify-between">
           <div>
-            <h2 className="font-display text-lg font-bold text-ink-950">Recent Audit Activity</h2>
-            <p className="text-xs text-text-secondary">Session operational log (resets on reload in demo)</p>
+            <h2 className="text-heading font-bold text-ink-950">Recent Audit Activity</h2>
+            <p className="text-caption text-text-secondary">Session operational log (resets on reload in demo)</p>
           </div>
           <Link to="/audit">
             <Button variant="secondary" size="sm">
@@ -199,22 +199,22 @@ export const AdminDashboard: React.FC = () => {
         </div>
         <div className="divide-y divide-border-subtle">
           {auditLogs.slice(0, 5).map((log) => (
-            <div key={log.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-3.5">
-              <div className="flex items-start gap-3">
-                <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-ink-100 text-ink-700">
+            <div key={log.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-4">
+              <div className="flex items-start gap-4">
+                <div className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-ink-100 text-ink-700">
                   <Activity className="h-4 w-4" />
                 </div>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-semibold text-ink-950">{log.actorName}</span>
+                    <span className="text-body font-semibold text-ink-950">{log.actorName}</span>
                     <Badge tone={log.severity === 'warning' ? 'warning' : 'neutral'}>
                       {log.action}
                     </Badge>
                   </div>
-                  <p className="mt-0.5 text-xs text-text-secondary">{log.details}</p>
+                  <p className="mt-1 text-caption text-text-secondary">{log.details}</p>
                 </div>
               </div>
-              <span className="text-xs text-text-muted shrink-0">
+              <span className="text-caption text-text-muted shrink-0">
                 {formatDateTime(log.timestamp)}
               </span>
             </div>

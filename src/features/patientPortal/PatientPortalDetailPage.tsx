@@ -104,28 +104,28 @@ export const PatientPortalDetailPage: React.FC = () => {
           <Card padding="md">
             <div className="text-xs text-text-muted">Prescribed Course Left</div>
             <div className="mt-1 font-display text-2xl font-bold text-ink-950">{est.daysLeftInCourse} days</div>
-            <div className="text-[11px] text-text-muted mt-0.5">Ends {formatDate(est.courseEndDateIso)}</div>
+            <div className="text-caption text-text-muted mt-0.5">Ends {formatDate(est.courseEndDateIso)}</div>
           </Card>
           <Card padding="md">
             <div className="text-xs text-text-muted">Expected Supply</div>
             <div className="mt-1 font-display text-2xl font-bold text-ink-950">
               {est.expectedDepletionDays !== null ? `${est.expectedDepletionDays} days` : 'SOS'}
             </div>
-            <div className="text-[11px] text-text-muted mt-0.5">At {sched.pattern} dosing</div>
+            <div className="text-caption text-text-muted mt-0.5">At {sched.pattern} dosing</div>
           </Card>
           <Card padding="md">
             <div className="text-xs text-text-muted">Actual Remaining</div>
             <div className="mt-1 font-display text-2xl font-bold text-ink-950">
               {sched.actualRemainingUnits !== null ? `${sched.actualRemainingUnits} units` : 'Unconfirmed'}
             </div>
-            <div className="text-[11px] text-text-muted mt-0.5">of {sched.prescribedTotalUnits} prescribed</div>
+            <div className="text-caption text-text-muted mt-0.5">of {sched.prescribedTotalUnits} prescribed</div>
           </Card>
           <Card padding="md">
             <div className="text-xs text-text-muted">Adherence Rate</div>
             <div className="mt-1 font-display text-2xl font-bold text-mint-700">
               {adherence !== null ? `${adherence}%` : 'No reports'}
             </div>
-            <div className="text-[11px] text-text-muted mt-0.5">{taken} taken · {missed} missed · {skipped} skip</div>
+            <div className="text-caption text-text-muted mt-0.5">{taken} taken · {missed} missed · {skipped} skip</div>
           </Card>
         </div>
 
@@ -266,7 +266,7 @@ export const PatientPortalDetailPage: React.FC = () => {
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-border-subtle text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+              <thead className="border-b border-border-subtle text-caption font-semibold uppercase tracking-wider text-text-muted">
                 <tr>
                   <th className="py-3">Medicine</th>
                   <th className="py-3">Dosage & Pattern</th>
@@ -433,7 +433,7 @@ export const PatientPortalDetailPage: React.FC = () => {
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-border-subtle text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+              <thead className="border-b border-border-subtle text-caption font-semibold uppercase tracking-wider text-text-muted">
                 <tr>
                   <th className="py-3">Description</th>
                   <th className="py-3">Category</th>

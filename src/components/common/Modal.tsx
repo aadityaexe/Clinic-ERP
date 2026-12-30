@@ -65,7 +65,7 @@ export const Modal: React.FC<ModalProps> = ({
     <AnimatePresence>
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2.5 sm:p-6"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2 sm:p-6"
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
@@ -84,19 +84,19 @@ export const Modal: React.FC<ModalProps> = ({
             initial={{ opacity: 0, y: 16, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.98 }}
-            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
-              'relative z-10 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-2xl sm:rounded-3xl bg-white shadow-[var(--shadow-float)] border border-border-subtle',
+              'relative z-10 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-2xl sm:rounded-3xl glass-floating',
               sizeClasses[size]
             )}
           >
-            <div className="flex items-start justify-between gap-3 border-b border-border-subtle px-5 py-3.5 no-print">
-              <div>
-                <h2 id={titleId} className="font-display text-lg font-semibold text-text-primary">
+            <div className="flex items-start justify-between gap-4 border-b border-border-subtle px-6 py-4 ambient-spotlight no-print">
+              <div className="space-y-1">
+                <h2 id={titleId} className="text-heading font-bold text-text-primary">
                   {title}
                 </h2>
                 {description && (
-                  <p id={descId} className="mt-1 text-sm text-text-secondary">
+                  <p id={descId} className="text-caption text-text-secondary">
                     {description}
                   </p>
                 )}
@@ -110,9 +110,9 @@ export const Modal: React.FC<ModalProps> = ({
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto px-5 py-3.5">{children}</div>
+            <div className="flex-1 overflow-y-auto px-6 py-6 bg-white/95">{children}</div>
             {footer && (
-              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border-subtle bg-bg-primary/60 px-5 py-3 no-print">
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border-subtle bg-bg-secondary/90 px-6 py-4 no-print">
                 {footer}
               </div>
             )}
