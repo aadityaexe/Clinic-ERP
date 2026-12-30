@@ -1,10 +1,35 @@
-import { Suspense, lazy } from 'react';
-import { createBrowserRouter } from 'react-router-dom';
+import { Suspense, lazy, useLayoutEffect } from 'react';
+import { createBrowserRouter, Outlet, useLocation } from 'react-router-dom';
 import { AppShell } from '@/components/layout/AppShell';
 import { NotFoundPage } from '@/components/layout/NotFoundPage';
 import { ProtectedRoute, PermissionGuard } from '@/auth/PermissionGuard';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { HomePage } from '@/features/home/HomePage';
+
+function RootLayout() {
+  const { pathname, hash } = useLocation();
+
+  useLayoutEffect(() => {
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    if (hash) {
+      const target = document.querySelector(hash);
+      if (target) {
+        target.scrollIntoView({ behavior: 'auto' });
+        return;
+      }
+    }
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, [pathname, hash]);
+
+  return <Outlet />;
+}
 
 // F36: Lazy-load feature routes to split the initial bundle.
 const AdminDashboard = lazy(() =>
@@ -98,21 +123,24 @@ const wrap = (node: React.ReactNode) => (
 
 export const router = createBrowserRouter([
   {
-    path: '/',
-    element: <HomePage />,
-  },
-  {
-    path: '/login',
-    element: <LoginPage />,
-  },
-  {
-    path: '/',
-    element: (
-      <ProtectedRoute>
-        <AppShell />
-      </ProtectedRoute>
-    ),
+    element: <RootLayout />,
     children: [
+      {
+        path: '/',
+        element: <HomePage />,
+      },
+      {
+        path: '/login',
+        element: <LoginPage />,
+      },
+      {
+        path: '/',
+        element: (
+          <ProtectedRoute>
+            <AppShell />
+          </ProtectedRoute>
+        ),
+        children: [
       {
         path: 'admin',
         element: (
@@ -291,5 +319,7 @@ export const router = createBrowserRouter([
   {
     path: '*',
     element: <NotFoundPage />,
+  },
+    ],
   },
 ]);
