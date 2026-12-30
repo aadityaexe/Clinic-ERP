@@ -1,0 +1,136 @@
+@import "tailwindcss";
+
+@theme {
+  /* Brand Mint Palette */
+  --color-mint-50: #eefdf6;
+  --color-mint-100: #d5f9e7;
+  --color-mint-200: #aef2d2;
+  --color-mint-300: #7ce3b4;
+  --color-mint-400: #46ce91;
+  --color-mint-500: #178a5b;
+  --color-mint-600: #0f734d;
+  --color-mint-700: #0b5d3e;
+
+  /* Editorial Ink / Obsidian */
+  --color-ink-50: #f6f7f6;
+  --color-ink-100: #eef0ee;
+  --color-ink-200: #dce0dd;
+  --color-ink-300: #bec5c0;
+  --color-ink-400: #6b766f;
+  --color-ink-500: #556059;
+  --color-ink-600: #434b46;
+  --color-ink-700: #333935;
+  --color-ink-800: #232825;
+  --color-ink-900: #141916;
+  --color-ink-950: #0b0f0d;
+
+  /* Semantic Backgrounds & Borders */
+  --color-bg-primary: #f6f7f6;
+  --color-bg-surface: #ffffff;
+  --color-bg-subtle: #eff1ef;
+  --color-bg-dark: #0b0f0d;
+  --color-border-subtle: rgba(11, 15, 13, 0.08);
+  --color-border-strong: rgba(11, 15, 13, 0.16);
+
+  /* Semantic Text (WCAG 2.2 AA >= 4.5:1 on white and #f6f7f6) */
+  --color-text-primary: #0b0f0d;
+  --color-text-secondary: #48524c;
+  --color-text-muted: #5b665f;
+
+  /* Semantic Status (contrast hardened for small text) */
+  --color-status-success: #0b5d3e;
+  --color-status-success-bg: #e6f9ef;
+  --color-status-warning: #8a4208;
+  --color-status-warning-bg: #fef3c7;
+  --color-status-danger: #9f1a1a;
+  --color-status-danger-bg: #fee2e2;
+  --color-status-info: #1e40af;
+  --color-status-info-bg: #dbeafe;
+
+  /* Typography */
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+
+  /* Radii & Shadows */
+  --shadow-card: 0 1px 2px rgba(11, 15, 13, 0.03), 0 8px 24px -12px rgba(11, 15, 13, 0.06);
+  --shadow-float: 0 18px 42px -18px rgba(11, 15, 13, 0.14);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-bg-primary);
+    color: var(--color-text-primary);
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+  }
+
+  /* Hide ugly native blue search clear button (custom button rendered by SearchField) */
+  input[type="search"]::-webkit-search-cancel-button,
+  input[type="search"]::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  /* Custom subtle scrollbars */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(11, 15, 13, 0.14);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(11, 15, 13, 0.25);
+  }
+}
+
+/* F42: Respect reduced motion in CSS as well as Framer Motion */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* F32: Dedicated Print Isolation for A4 Prescriptions & Receipts */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  html, body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .print-reset-layout {
+    padding-left: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+  }
+  .print-card {
+    box-shadow: none !important;
+    border: 1px solid #d1d5db !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
