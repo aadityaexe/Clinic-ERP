@@ -1,5 +1,5 @@
 import { Suspense, lazy, useLayoutEffect } from 'react';
-import { createBrowserRouter, Outlet, useLocation } from 'react-router-dom';
+import { createBrowserRouter, Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import { AppShell } from '@/components/layout/AppShell';
 import { NotFoundPage } from '@/components/layout/NotFoundPage';
 import { ProtectedRoute, PermissionGuard } from '@/auth/PermissionGuard';
@@ -8,14 +8,18 @@ import { HomePage } from '@/features/home/HomePage';
 
 function RootLayout() {
   const { pathname, hash } = useLocation();
+  const navigationType = useNavigationType();
 
   useLayoutEffect(() => {
     if ('scrollRestoration' in window.history) {
-      window.history.scrollRestoration = 'manual';
+      window.history.scrollRestoration = 'auto';
     }
   }, []);
 
   useLayoutEffect(() => {
+    // Preserve browser Back/Forward (POP) scroll restoration.
+    if (navigationType === 'POP') return;
+
     if (hash) {
       const target = document.querySelector(hash);
       if (target) {
@@ -26,7 +30,7 @@ function RootLayout() {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
-  }, [pathname, hash]);
+  }, [pathname, hash, navigationType]);
 
   return <Outlet />;
 }

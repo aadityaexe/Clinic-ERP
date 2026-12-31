@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { format } from 'date-fns';
 import {
   AlertTriangle,
@@ -81,10 +81,25 @@ export const QueuePage: React.FC = () => {
   const [visitTypeFilter, setVisitTypeFilter] = useState<'all' | 'Appointment' | 'Walk-in'>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Full-page Consultation Desk
-  const [selectedQueueId, setSelectedQueueId] = useState<string | null>(null);
-  const [deskOpen, setDeskOpen] = useState(false);
-  const [deskTab, setDeskTab] = useState('overview');
+  // Full-page Consultation Desk synced with URL query params for proper browser Back/Forward history
+  const [searchParams, setSearchParams] = useSearchParams();
+  const deskQueueId = searchParams.get('desk');
+  const deskOpen = Boolean(deskQueueId);
+  const deskTab = searchParams.get('tab') || 'overview';
+  const [selectedQueueId, setSelectedQueueId] = useState<string | null>(deskQueueId);
+
+  const setDeskTab = (nextTab: string) => {
+    const next = new URLSearchParams(searchParams);
+    next.set('tab', nextTab);
+    setSearchParams(next, { replace: true });
+  };
+
+  const closeConsultationDesk = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('desk');
+    next.delete('tab');
+    setSearchParams(next);
+  };
 
   // Action Modals
   const [checkInOpen, setCheckInOpen] = useState(false);
@@ -172,7 +187,9 @@ export const QueuePage: React.FC = () => {
     : undefined;
 
   const focusedEntry =
-    inConsultEntries.find((q) => q.id === selectedQueueId) ?? inConsultEntries[0] ?? null;
+    inConsultEntries.find((q) => q.id === (deskQueueId ?? selectedQueueId)) ??
+    inConsultEntries[0] ??
+    null;
   const focusedPatient = focusedEntry
     ? patients.find((p) => p.id === focusedEntry.patientId)
     : undefined;
@@ -199,8 +216,10 @@ export const QueuePage: React.FC = () => {
 
   const openConsultationDesk = (entry: QueueEntry) => {
     setSelectedQueueId(entry.id);
-    setDeskTab('overview');
-    setDeskOpen(true);
+    const next = new URLSearchParams(searchParams);
+    next.set('desk', entry.id);
+    next.set('tab', 'overview');
+    setSearchParams(next);
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
@@ -304,7 +323,7 @@ export const QueuePage: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
-            onClick={() => setDeskOpen(false)}
+            onClick={closeConsultationDesk}
             className="group inline-flex items-center gap-2 rounded-full border border-border-subtle bg-white px-4 py-2 text-xs font-semibold text-ink-900 shadow-2xs transition-all duration-150 hover:border-ink-950/25 hover:bg-ink-50 cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5 text-text-secondary transition-transform duration-150 group-hover:-translate-x-0.5 group-hover:text-ink-950" />
@@ -324,7 +343,7 @@ export const QueuePage: React.FC = () => {
                 leftIcon={<CheckCircle2 className="h-4 w-4" />}
                 onClick={() => {
                   dispatch(updateQueueStatus({ id: focusedEntry.id, status: 'Completed', actor }));
-                  setDeskOpen(false);
+                  closeConsultationDesk();
                   setSelectedQueueId(null);
                   showFeedback(`Consultation completed for Token #${focusedEntry.tokenNumber}.`);
                 }}

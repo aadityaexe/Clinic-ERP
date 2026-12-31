@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  ArrowLeft,
   Bell,
   ChevronRight,
   LogOut,
@@ -116,9 +117,22 @@ export const AppShell: React.FC = () => {
 
   const handleRoleSwitch = (nextRole: UserRole) => {
     dispatch(loginByRole(nextRole));
-    navigate(ROLE_CONFIG[nextRole].defaultRoute);
+    navigate(ROLE_CONFIG[nextRole].defaultRoute, { replace: true });
     setMobileMenuOpen(false);
   };
+
+  const handleBack = () => {
+    const historyIdx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+    if (historyIdx > 0) {
+      navigate(-1);
+    } else if (user) {
+      navigate(ROLE_CONFIG[user.role].defaultRoute);
+    } else {
+      navigate('/');
+    }
+  };
+
+  const showTopbarBack = user ? location.pathname !== ROLE_CONFIG[user.role].defaultRoute : false;
 
   const handleLogout = () => {
     dispatch(logout());
@@ -391,6 +405,17 @@ export const AppShell: React.FC = () => {
             >
               <Menu className="h-4 w-4" />
             </button>
+            {showTopbarBack && (
+              <button
+                type="button"
+                onClick={handleBack}
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-white text-ink-900 transition-colors hover:border-ink-950/30 hover:bg-ink-50 cursor-pointer"
+                aria-label="Go back"
+                title="Go back"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+              </button>
+            )}
             <nav aria-label="Breadcrumb" className="hidden sm:flex items-center gap-2 text-caption text-text-muted">
               <Link
                 to={user ? ROLE_CONFIG[user.role].defaultRoute : '/'}

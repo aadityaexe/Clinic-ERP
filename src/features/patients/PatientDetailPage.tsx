@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -49,6 +49,7 @@ import type {
 
 export const PatientDetailPage: React.FC = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
   const {
     patients,
     consultations,
@@ -172,13 +173,21 @@ export const PatientDetailPage: React.FC = () => {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <Link
-          to="/patients"
-          className="group inline-flex items-center gap-2 rounded-full border border-border-subtle bg-white px-4 py-2 text-xs font-semibold text-ink-900 shadow-2xs transition-all duration-150 hover:border-ink-950/25 hover:bg-ink-50"
+        <button
+          type="button"
+          onClick={() => {
+            const historyIdx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+            if (historyIdx > 0) {
+              navigate(-1);
+            } else {
+              navigate('/patients');
+            }
+          }}
+          className="group inline-flex items-center gap-2 rounded-full border border-border-subtle bg-white px-4 py-2 text-xs font-semibold text-ink-900 shadow-2xs transition-all duration-150 hover:border-ink-950/25 hover:bg-ink-50 cursor-pointer"
         >
           <ArrowLeft className="h-3.5 w-3.5 text-text-secondary transition-transform duration-150 group-hover:-translate-x-0.5 group-hover:text-ink-950" />
-          Back to Patients
-        </Link>
+          Back
+        </button>
         <Badge tone={patient.status === 'Active' ? 'mint' : 'warning'} dot>
           {patient.status}
         </Badge>
