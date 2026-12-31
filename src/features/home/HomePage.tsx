@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -7,13 +7,15 @@ import {
   Bell,
   CalendarCheck,
   CheckCircle2,
+  ChevronDown,
   FileText,
+  Lock,
   Receipt,
   ShieldCheck,
   Stethoscope,
   Users,
 } from 'lucide-react';
-import { useAppDispatch } from '@/app/hooks';
+import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { loginByRole } from '@/features/auth/authSlice';
 import { ROLE_CONFIG } from '@/permissions/permissions';
 import type { UserRole } from '@/types/domain';
@@ -23,80 +25,104 @@ import { BrandLogo } from '@/components/common/BrandLogo';
 const SIMPLE_FEATURES = [
   {
     icon: <Users className="h-5 w-5" />,
-    title: 'Patient Records',
-    description: 'Keep contact details, allergies, visit history, and lab reports together in one folder.',
-    points: ['Allergy warnings shown clearly', 'Past visits easy to find', 'Lab reports attached to patient'],
+    title: 'Patient Records & Consent',
+    description: 'Contact details, allergies, EMR notes, lab reports, and consent history together in one chart.',
+    points: [
+      'Allergy banners shown clearly',
+      'Click any report, Rx, or bill to preview',
+      'Consent & guardian records for minors',
+    ],
   },
   {
     icon: <CalendarCheck className="h-5 w-5" />,
-    title: 'Appointments & Tokens',
-    description: 'Book visits easily and give every walk-in patient a clear queue token number.',
-    points: ['No double-booking time slots', 'Automatic token numbers', 'Live waiting room view'],
+    title: 'Smart Queue & Tokens',
+    description: 'Check in booked visits or add walk-ins in seconds with a predictable, validated token flow.',
+    points: [
+      'Walk-ins need no fake appointment',
+      'Call Next Patient + Skip / No Show',
+      'Full-page Active Consultation Desk',
+    ],
   },
   {
     icon: <FileText className="h-5 w-5" />,
-    title: 'Easy Prescriptions',
-    description: 'Write and print clean prescriptions with dosage, meal instructions, and full edit history.',
-    points: ['Before / after meal guidance', 'Clean A4 printable format', 'Past changes always saved'],
+    title: 'Prescriptions & Safety',
+    description: 'Write, template, repeat as draft, and print clean A4 prescriptions with full edit history.',
+    points: [
+      'Saved templates & Repeat as Draft',
+      'Basic text-match allergy warnings',
+      'Never auto-renews prescriptions',
+    ],
   },
   {
     icon: <Receipt className="h-5 w-5" />,
-    title: 'Billing & Receipts',
-    description: 'Create itemized bills, record Cash, UPI, or Card payments, and handle refunds cleanly.',
-    points: ['Partial & full payments', 'Clear pending balance tracking', 'Printable receipts with reasons'],
+    title: 'GST Billing & Daily Reports',
+    description: 'Itemized bills, Cash/UPI/Card collections, audited refunds, and daily CSV collection reports.',
+    points: [
+      'Configurable GSTIN & tax %',
+      'Printable tax invoices & receipts',
+      'Revenue chart from real payments',
+    ],
   },
   {
     icon: <Bell className="h-5 w-5" />,
     title: 'Medication Reminders',
-    description: 'Help patients know when to take their medicines without ever auto-renewing prescriptions.',
-    points: ['Morning, afternoon & night times', 'Follow-up reminders before run-out', 'No automatic prescription refills'],
+    description: 'Clear dosing times and follow-up nudges while keeping course, supply, and adherence separate.',
+    points: [
+      'OD / BD / TDS / QID / SOS schedules',
+      'Blocks confirming future doses early',
+      'Doctor always reviews renewals',
+    ],
   },
   {
     icon: <ShieldCheck className="h-5 w-5" />,
-    title: 'Doctor-Only Control',
-    description: 'Only doctors can edit signed prescriptions and clinical notes. Staff cannot change them.',
-    points: ['Doctors own clinical decisions', 'Staff handle desk & billing only', 'Activity log tracks every action'],
+    title: 'Role Control & Data Rights',
+    description: 'Doctors own clinical notes and prescriptions. Staff handle desk, billing, and data requests.',
+    points: [
+      'Doctor-only signed EMR & Rx edits',
+      'Searchable patient & medicine pickers',
+      'JSON export & reviewed deletion requests',
+    ],
   },
 ];
 
 const EVERYDAY_BENEFITS = [
   {
-    title: 'Less paperwork at the desk',
-    before: 'Searching through old paper registers and WhatsApp chats for a patient’s phone number or last visit.',
-    after: 'Type a name once and see their contact details, allergies, past prescriptions, and bills together.',
+    title: 'Faster front-desk check-in',
+    before: 'Flipping through paper registers and WhatsApp chats to find a patient’s phone number or last visit.',
+    after: 'Type a name, phone, or ID inside any searchable form and pull up the patient in seconds.',
   },
   {
     title: 'Calm waiting room',
-    before: 'Patients asking “How long until my turn?” and confusion over walk-ins vs. booked visits.',
-    after: 'Everyone gets a clear token number, and the doctor sees the exact queue waiting outside.',
+    before: 'Patients asking “How long until my turn?” and mix-ups between walk-ins and booked appointments.',
+    after: 'Every patient gets a unique token, and the doctor sees the exact waiting list with wait times.',
   },
   {
-    title: 'Better follow-up care',
-    before: 'Patients forgetting when to come back for a check-up or when their medicines are about to finish.',
-    after: 'Simple reminders tell patients when to book a follow-up — while the doctor stays in control.',
+    title: 'Focused consultations',
+    before: 'Opening five tabs just to check old prescriptions, past reports, and allergies before prescribing.',
+    after: 'Click an active token to open a full-page Consultation Desk with history, reports, and Rx shortcut.',
   },
 ];
 
 const VISIT_STEPS = [
   {
     step: '01',
-    title: 'Register Patient',
-    desc: 'Front desk saves the patient’s basic details in seconds.',
+    title: 'Check In / Walk-in',
+    desc: 'Search existing patient or register new. Assign a unique queue token immediately.',
   },
   {
     step: '02',
-    title: 'Queue & Consult',
-    desc: 'Patient gets a token. Doctor sees allergies and records visit notes.',
+    title: 'Call & Consult',
+    desc: 'Doctor clicks Call Next Patient, opens the full-page Consultation Desk, and records real vitals.',
   },
   {
     step: '03',
     title: 'Write Prescription',
-    desc: 'Doctor creates a printable prescription with clear instructions.',
+    desc: 'Use templates or Repeat as Draft with basic text-match allergy checks and clean A4 print.',
   },
   {
     step: '04',
     title: 'Bill & Follow Up',
-    desc: 'Staff collects payment and patients get reminders for their next visit.',
+    desc: 'Collect Cash/UPI/Card, print the GST receipt, export daily CSV, and track follow-ups.',
   },
 ];
 
@@ -110,22 +136,34 @@ const ROLES: {
   {
     role: 'doctor',
     label: 'Doctor View',
-    desc: 'See today’s waiting patients, write notes, and create prescriptions.',
-    items: ['Call the next patient from the queue', 'Check allergies and record real vitals', 'Sign & print prescriptions in seconds'],
+    desc: 'Call next patient, open the Consultation Desk, and write prescriptions.',
+    items: [
+      'Scoped waiting queue & Call Next Patient',
+      'Full-page desk with old Rx, EMR & reports',
+      'Templates, Repeat as Draft & allergy warning',
+    ],
     icon: <Stethoscope className="h-5 w-5" />,
   },
   {
     role: 'admin',
     label: 'Clinic Staff / Admin',
-    desc: 'Manage appointments, tokens, bills, follow-ups, and staff.',
-    items: ['Register new patients & issue tokens', 'Collect Cash, UPI, or Card payments', 'Track follow-ups, reports & staff access'],
+    desc: 'Manage check-ins, walk-ins, GST billing, staff, and daily collections.',
+    items: [
+      'Appointment check-in & walk-in tokens',
+      'Printable invoices, refunds & daily CSV',
+      'Staff accounts, consent & data-rights review',
+    ],
     icon: <ShieldCheck className="h-5 w-5" />,
   },
   {
     role: 'patient',
     label: 'Patient View',
-    desc: 'Check prescriptions, medicine reminders, bills, and next visits.',
-    items: ['View active prescriptions anytime', 'Get simple reminders to take doses', 'Request a follow-up visit easily'],
+    desc: 'See prescriptions, reminders, bills, consent history, and data export.',
+    items: [
+      'View & print active prescriptions',
+      'Confirm doses only on or after due date',
+      'Export JSON data & manage consent',
+    ],
     icon: <Activity className="h-5 w-5" />,
   },
 ];
@@ -133,42 +171,82 @@ const ROLES: {
 const FAQS = [
   {
     q: 'Is this using real patient information?',
-    a: 'No. Everything in this demo uses fictional sample patients so you can click around safely without worrying.',
+    a: 'No. Everything in this frontend demo runs on fictional sample data in memory. Reloading resets the demo cleanly.',
   },
   {
-    q: 'Can clinic staff edit my prescriptions?',
-    a: 'No. Only doctors can write or change signed prescriptions and medical notes.',
+    q: 'Can clinic staff or patients edit prescriptions?',
+    a: 'No. Only doctors can write or revise signed prescriptions and consultation notes. Staff actions are restricted and logged.',
+  },
+  {
+    q: 'How does the allergy warning work?',
+    a: 'It runs a basic case-insensitive text match between the prescribed brand/generic name and recorded allergies, requiring a logged override reason. It is labeled as a basic text match — not a full drug-safety or cross-reactivity check.',
   },
   {
     q: 'Do prescriptions renew automatically?',
-    a: 'Never. Patients can ask for a follow-up, and the doctor always decides before anything is renewed.',
+    a: 'Never. Patients can request a medication follow-up, and "Repeat as Draft" always opens an editable draft for doctor review.',
   },
   {
     q: 'Does this include pharmacy stock tracking?',
-    a: 'No. Nexmool is made for managing your clinic — not a pharmacy warehouse. Prescriptions stay simple, clean medical records.',
-  },
-  {
-    q: 'Can I print prescriptions and bills?',
-    a: 'Yes. Both prescriptions and itemized receipts are formatted cleanly so you can print them on A4 paper or save as PDF.',
+    a: 'No. Nexmool is an outpatient clinic system — not a pharmacy or warehouse inventory tool. Prescriptions stay clean clinical records.',
   },
   {
     q: 'Who is Nexmool best suited for?',
-    a: 'Independent 1–2 doctor outpatient clinics that want something clean, fast, and easy for staff to learn without hospital bloat.',
+    a: 'Independent 1–2 doctor outpatient clinics in India that want a calm, fast, easy-to-learn workflow without hospital bloat.',
   },
 ];
 
 export const HomePage: React.FC = () => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
+  const { patients, queue, prescriptions, invoices } = useAppSelector((s) => s.clinic);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   const launchRole = (role: UserRole) => {
     dispatch(loginByRole(role));
     navigate(ROLE_CONFIG[role].defaultRoute);
   };
 
+  const scrollToSection = (e: React.MouseEvent<HTMLAnchorElement>, sectionId: string) => {
+    e.preventDefault();
+    const target = document.getElementById(sectionId);
+    if (!target) return;
+
+    const headerOffset = 80;
+    const startY = window.scrollY;
+    const endY = target.getBoundingClientRect().top + startY - headerOffset;
+    const distance = endY - startY;
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || Math.abs(distance) < 4) {
+      window.scrollTo({ top: endY, behavior: 'auto' });
+      return;
+    }
+
+    const duration = 900; // ms — smooth, deliberate glide
+    const startTime = performance.now();
+
+    const step = (now: number) => {
+      const elapsed = now - startTime;
+      const t = Math.min(1, elapsed / duration);
+      // easeInOutCubic
+      const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      window.scrollTo({ top: startY + distance * eased, behavior: 'auto' });
+      if (t < 1) {
+        requestAnimationFrame(step);
+      } else {
+        window.history.replaceState(null, '', `#${sectionId}`);
+      }
+    };
+
+    requestAnimationFrame(step);
+  };
+
+  const activeTokens = queue.filter(
+    (q) => q.status === 'Waiting' || q.status === 'Called' || q.status === 'In Consultation'
+  ).length;
+
   return (
     <div className="min-h-screen ambient-background text-text-primary">
-      {/* Simple Navbar */}
+      {/* Sticky Glass Navbar */}
       <header className="sticky top-0 z-30 border-b border-border-subtle glass-surface">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link to="/" className="flex items-center gap-2">
@@ -177,14 +255,17 @@ export const HomePage: React.FC = () => {
           </Link>
 
           <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-text-secondary">
-            <a href="#features" className="hover:text-ink-950 transition-colors">
+            <a href="#features" onClick={(e) => scrollToSection(e, 'features')} className="hover:text-ink-950 transition-colors">
               What it does
             </a>
-            <a href="#how-it-works" className="hover:text-ink-950 transition-colors">
+            <a href="#how-it-works" onClick={(e) => scrollToSection(e, 'how-it-works')} className="hover:text-ink-950 transition-colors">
               How it works
             </a>
-            <a href="#faq" className="hover:text-ink-950 transition-colors">
-              Questions
+            <a href="#roles" onClick={(e) => scrollToSection(e, 'roles')} className="hover:text-ink-950 transition-colors">
+              Views
+            </a>
+            <a href="#faq" onClick={(e) => scrollToSection(e, 'faq')} className="hover:text-ink-950 transition-colors">
+              FAQ
             </a>
           </nav>
 
@@ -198,7 +279,7 @@ export const HomePage: React.FC = () => {
 
       <main>
         {/* Hero Section */}
-        <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-20">
+        <section className="mx-auto max-w-6xl px-4 pb-10 pt-12 sm:px-6 sm:pb-14 sm:pt-20">
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
             <motion.div
               initial={{ opacity: 0, y: 12 }}
@@ -207,44 +288,44 @@ export const HomePage: React.FC = () => {
               className="lg:col-span-6 space-y-6"
             >
               <Badge tone="mint" className="border border-mint-200/80">
-                Made for Small & Independent Clinics
+                Built for 1–2 Doctor Outpatient Clinics
               </Badge>
-              <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight leading-[1.1] text-ink-950">
-                Run your clinic simply, from check-in to follow-up.
+              <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight leading-[1.08] text-ink-950">
+                Run your clinic calmly, from token to follow-up.
               </h1>
               <p className="max-w-lg text-base sm:text-lg text-text-secondary leading-relaxed">
-                No more scattered registers or messy spreadsheets. Manage patients, queues,
-                prescriptions, bills, and reminders in one calm, easy-to-use screen.
+                Patients, walk-in queues, a full-page consultation desk, printable prescriptions,
+                GST receipts, and consent records — in one fast, clean workspace.
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-2">
+              <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link to="/login">
                   <Button
                     variant="primary"
                     size="lg"
                     rightIcon={<ArrowRight className="h-4 w-4" />}
                   >
-                    Try the Demo
+                    Try Interactive Demo
                   </Button>
                 </Link>
-                <a href="#how-it-works">
+                <a href="#how-it-works" onClick={(e) => scrollToSection(e, 'how-it-works')}>
                   <Button variant="outline" size="lg">
                     See How It Works
                   </Button>
                 </a>
               </div>
 
-              <div className="flex flex-wrap items-center gap-5 pt-2 text-sm text-text-secondary">
+              <div className="flex flex-wrap items-center gap-5 pt-1 text-xs sm:text-sm text-text-secondary">
                 <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-4 w-4 text-mint-600" /> Easy to learn
+                  <CheckCircle2 className="h-4 w-4 text-mint-600" /> Fictional sample data
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-4 w-4 text-mint-600" /> Built for 1–2 doctor clinics
+                  <Lock className="h-4 w-4 text-mint-600" /> Doctor-only clinical edits
                 </span>
               </div>
             </motion.div>
 
-            {/* Quick Workspace Picker */}
+            {/* Quick Workspace Launcher */}
             <motion.div
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
@@ -254,10 +335,10 @@ export const HomePage: React.FC = () => {
               <Card variant="glass" padding="lg" className="space-y-4">
                 <div>
                   <h2 className="font-display text-lg font-bold text-ink-950">
-                    Click a view to try it now
+                    Launch a role in one click
                   </h2>
                   <p className="mt-1 text-sm text-text-secondary">
-                    No login or password needed. Uses sample clinic data.
+                    No signup or password needed. Switch views anytime inside the app.
                   </p>
                 </div>
 
@@ -289,14 +370,40 @@ export const HomePage: React.FC = () => {
           </div>
         </section>
 
-        {/* Simple Features Grid */}
-        <section id="features" className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+        {/* Live Demo Snapshot Strip */}
+        <section className="mx-auto max-w-6xl px-4 pb-12 sm:px-6">
+          <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+            <Card variant="dark" padding="md" className="space-y-1">
+              <div className="text-caption uppercase tracking-wider text-mint-300">Sample Patients</div>
+              <div className="font-display text-2xl font-bold text-white">{patients.length}</div>
+              <div className="text-caption text-white/65">Ready to explore</div>
+            </Card>
+            <Card variant="mint" padding="md" className="space-y-1">
+              <div className="text-caption uppercase tracking-wider text-mint-800">Active Queue</div>
+              <div className="font-display text-2xl font-bold text-ink-950">{activeTokens}</div>
+              <div className="text-caption text-ink-900/75">Live token board</div>
+            </Card>
+            <Card padding="md" className="space-y-1">
+              <div className="text-caption uppercase tracking-wider text-text-muted">Prescriptions</div>
+              <div className="font-display text-2xl font-bold text-ink-950">{prescriptions.length}</div>
+              <div className="text-caption text-text-secondary">Templates & drafts</div>
+            </Card>
+            <Card padding="md" className="space-y-1">
+              <div className="text-caption uppercase tracking-wider text-text-muted">Invoices</div>
+              <div className="font-display text-2xl font-bold text-ink-950">{invoices.length}</div>
+              <div className="text-caption text-text-secondary">Printable GST ledger</div>
+            </Card>
+          </div>
+        </section>
+
+        {/* Features Grid */}
+        <section id="features" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-12 sm:px-6">
           <div className="mb-8 max-w-2xl space-y-2">
             <h2 className="font-display text-3xl font-bold text-ink-950">
               Everything you need for daily clinic work
             </h2>
             <p className="text-base text-text-secondary">
-              Simple tools designed so your whole team can understand them from day one.
+              Simple, focused tools your whole team can understand on day one.
             </p>
           </div>
 
@@ -323,14 +430,14 @@ export const HomePage: React.FC = () => {
           </div>
         </section>
 
-        {/* Everyday Benefits */}
+        {/* Before / After Benefits */}
         <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
           <div className="mb-8 max-w-2xl space-y-2">
             <h2 className="font-display text-3xl font-bold text-ink-950">
               How it makes your day easier
             </h2>
             <p className="text-base text-text-secondary">
-              Built to remove small daily headaches for doctors, receptionists, and patients.
+              Built to cut small daily headaches for doctors, receptionists, and patients.
             </p>
           </div>
           <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
@@ -354,14 +461,41 @@ export const HomePage: React.FC = () => {
           </div>
         </section>
 
-        {/* Who Uses What */}
-        <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+        {/* How a Visit Works */}
+        <section id="how-it-works" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-12 sm:px-6">
+          <Card variant="dark" padding="lg" className="space-y-8 p-6 sm:p-10">
+            <div className="max-w-xl space-y-2">
+              <div className="text-caption font-semibold uppercase tracking-[0.14em] text-mint-300">
+                How It Works
+              </div>
+              <h2 className="font-display text-3xl font-bold text-white">
+                One patient visit, in 4 clear steps
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {VISIT_STEPS.map((w) => (
+                <div
+                  key={w.step}
+                  className="rounded-2xl border border-white/10 bg-white/5 p-5 space-y-2"
+                >
+                  <div className="font-mono text-sm font-bold text-mint-300">{w.step}</div>
+                  <div className="font-display text-lg font-bold text-white">{w.title}</div>
+                  <p className="text-sm text-white/70 leading-relaxed">{w.desc}</p>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </section>
+
+        {/* Role Comparison */}
+        <section id="roles" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-12 sm:px-6">
           <div className="mb-8 max-w-2xl space-y-2">
             <h2 className="font-display text-3xl font-bold text-ink-950">
-              One system, three simple views
+              One system, three focused views
             </h2>
             <p className="text-base text-text-secondary">
-              Each person only sees what they need — nothing confusing or cluttered.
+              Each role only sees what it needs — nothing cluttered or unsafe.
             </p>
           </div>
           <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
@@ -398,52 +532,47 @@ export const HomePage: React.FC = () => {
           </div>
         </section>
 
-        {/* How a Visit Works */}
-        <section id="how-it-works" className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-          <Card variant="dark" padding="lg" className="space-y-8 p-6 sm:p-10">
-            <div className="max-w-xl space-y-2">
-              <div className="text-caption font-semibold uppercase tracking-[0.14em] text-mint-300">
-                How It Works
-              </div>
-              <h2 className="font-display text-3xl font-bold text-white">
-                One patient visit, in 4 simple steps
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {VISIT_STEPS.map((w) => (
-                <div
-                  key={w.step}
-                  className="rounded-2xl border border-white/10 bg-white/5 p-5 space-y-2"
-                >
-                  <div className="font-mono text-sm font-bold text-mint-300">{w.step}</div>
-                  <div className="font-display text-lg font-bold text-white">{w.title}</div>
-                  <p className="text-sm text-white/70 leading-relaxed">{w.desc}</p>
-                </div>
-              ))}
-            </div>
-          </Card>
-        </section>
-
-        {/* Simple FAQ */}
-        <section id="faq" className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-          <div className="mb-8 space-y-2">
+        {/* Interactive FAQ Accordion */}
+        <section id="faq" className="mx-auto max-w-4xl scroll-mt-20 px-4 py-12 sm:px-6">
+          <div className="mb-8 text-center space-y-2">
             <h2 className="font-display text-3xl font-bold text-ink-950">
               Common questions
             </h2>
+            <p className="text-sm sm:text-base text-text-secondary">
+              Clear answers about scope, safety, and how the demo works.
+            </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-            {FAQS.map((item) => (
-              <Card key={item.q} padding="lg" className="space-y-2">
-                <h3 className="font-display text-base font-bold text-ink-950">{item.q}</h3>
-                <p className="text-sm text-text-secondary leading-relaxed">{item.a}</p>
-              </Card>
-            ))}
+          <div className="space-y-3">
+            {FAQS.map((item, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <Card key={item.q} padding="none" className="overflow-hidden">
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenFaq(isOpen ? null : idx)}
+                    className="flex w-full items-center justify-between gap-4 px-6 py-4 text-left cursor-pointer hover:bg-bg-primary/40 transition-colors"
+                  >
+                    <span className="font-display text-base font-bold text-ink-950">{item.q}</span>
+                    <ChevronDown
+                      className={`h-4 w-4 shrink-0 text-text-muted transition-transform duration-200 ${
+                        isOpen ? 'rotate-180 text-ink-950' : ''
+                      }`}
+                    />
+                  </button>
+                  {isOpen && (
+                    <div className="border-t border-border-subtle px-6 py-4 text-sm text-text-secondary leading-relaxed">
+                      {item.a}
+                    </div>
+                  )}
+                </Card>
+              );
+            })}
           </div>
         </section>
 
-        {/* Friendly Bottom Call to Action */}
+        {/* Bottom Call to Action */}
         <section className="mx-auto max-w-6xl px-4 pb-16 pt-4 sm:px-6">
           <Card
             variant="mint"
@@ -455,7 +584,7 @@ export const HomePage: React.FC = () => {
                 Ready to see it in action?
               </h2>
               <p className="text-sm sm:text-base text-ink-900/80">
-                Explore the clinic demo with sample patients — takes just a minute.
+                Explore the full outpatient workflow with fictional sample patients.
               </p>
             </div>
             <Link to="/login" className="shrink-0">
@@ -467,17 +596,90 @@ export const HomePage: React.FC = () => {
         </section>
       </main>
 
-      {/* Clean Footer */}
+      {/* Footer */}
       <footer className="border-t border-border-subtle bg-white">
-        <div className="mx-auto flex max-w-6xl flex-col sm:flex-row items-center justify-between gap-3 px-4 py-6 sm:px-6 text-sm text-text-muted">
-          <div className="flex items-center gap-2">
-            <BrandLogo className="h-5 w-auto" />
-            <span className="font-display font-bold text-ink-950">Nexmool</span>
-            <span>· Demo version with sample data</span>
+        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
+            {/* Brand & Powered By */}
+            <div className="md:col-span-5 space-y-4">
+              <Link to="/" className="inline-flex items-center gap-2">
+                <BrandLogo className="h-7 w-auto" />
+                <span className="font-display text-lg font-bold text-ink-950">Nexmool</span>
+              </Link>
+              <p className="max-w-sm text-sm text-text-secondary leading-relaxed">
+                Calm outpatient clinic software built for 1–2 doctor practices — from queue tokens
+                and consultations to printable prescriptions and GST receipts.
+              </p>
+              <a
+                href="https://services.rozanaupdates.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group inline-flex items-center gap-2 rounded-full border border-mint-200 bg-mint-50/80 px-4 py-1.5 text-xs transition-all hover:border-mint-300 hover:bg-mint-100/80"
+              >
+                <span className="font-mono text-caption font-medium uppercase tracking-[0.14em] text-text-muted">
+                  Powered by
+                </span>
+                <span className="font-display text-sm font-bold text-ink-950">
+                  Rozanaupdates
+                </span>
+                <ArrowRight className="h-3.5 w-3.5 text-mint-700 transition-transform group-hover:translate-x-0.5" />
+              </a>
+            </div>
+
+            {/* Explore Links */}
+            <div className="md:col-span-3 space-y-3">
+              <div className="text-caption font-semibold uppercase tracking-[0.12em] text-text-muted">
+                Explore
+              </div>
+              <ul className="space-y-2.5 text-sm text-text-secondary">
+                <li>
+                  <a href="#features" onClick={(e) => scrollToSection(e, 'features')} className="hover:text-ink-950 transition-colors">
+                    What it does
+                  </a>
+                </li>
+                <li>
+                  <a href="#how-it-works" onClick={(e) => scrollToSection(e, 'how-it-works')} className="hover:text-ink-950 transition-colors">
+                    How it works
+                  </a>
+                </li>
+                <li>
+                  <a href="#roles" onClick={(e) => scrollToSection(e, 'roles')} className="hover:text-ink-950 transition-colors">
+                    Clinic views
+                  </a>
+                </li>
+                <li>
+                  <a href="#faq" onClick={(e) => scrollToSection(e, 'faq')} className="hover:text-ink-950 transition-colors">
+                    Common questions
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            {/* Quick Demo Access */}
+            <div className="md:col-span-4 space-y-3">
+              <div className="text-caption font-semibold uppercase tracking-[0.12em] text-text-muted">
+                Try the Demo
+              </div>
+              <div className="grid grid-cols-1 gap-2">
+                {ROLES.map((r) => (
+                  <button
+                    key={r.role}
+                    type="button"
+                    onClick={() => launchRole(r.role)}
+                    className="group flex items-center justify-between rounded-xl border border-border-subtle bg-bg-primary/60 px-3.5 py-2 text-left text-sm font-medium text-ink-950 transition-colors hover:border-mint-300 hover:bg-mint-50 cursor-pointer"
+                  >
+                    <span>{r.label}</span>
+                    <ArrowRight className="h-3.5 w-3.5 text-text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-mint-700" />
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
-          <Link to="/login" className="font-semibold text-ink-950 hover:text-mint-700">
-            Open Demo →
-          </Link>
+
+          <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-border-subtle pt-6 text-xs text-text-muted">
+            <span>© {new Date().getFullYear()} Nexmool Clinic ERP · Frontend demo with fictional sample data.</span>
+            <span>No real patient records · Zero pharmacy inventory</span>
+          </div>
         </div>
       </footer>
     </div>
