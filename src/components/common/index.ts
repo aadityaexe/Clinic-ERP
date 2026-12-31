@@ -7,3 +7,4 @@ export { Modal, type ModalProps } from './Modal';
 export { MetricCard, type MetricCardProps } from './MetricCard';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { Tabs, type TabsProps, type TabOption } from './Tabs';
+export { ErrorBoundary } from './ErrorBoundary';

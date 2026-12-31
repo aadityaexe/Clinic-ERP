@@ -51,17 +51,17 @@ Independent **1–2 doctor outpatient clinics** typically rely on disconnected p
 | **Workspace** | Patient Portal | `/portal`, `/portal/:section`, `/portal/:section/:itemId` | Implemented (demo) | Upcoming visits, prescriptions, medication instructions, docs & billing |
 | **Clinical** | Patients & Full Chart | `/patients`, `/patients/:id` | Implemented | Registration, allergy banners, contact updates, documents, permission-gated tabs |
 | **Clinical** | Appointments | `/appointments` | Implemented | Scheduling with duplicate `(doctorId, date, timeSlot)` conflict protection |
-| **Clinical** | Queue & Tokens | `/queue` | Implemented | Session-dated tokens + max 1 active `In Consultation` per doctor guard |
+| **Clinical** | Queue & Tokens | `/queue` | Implemented | Centralized state machine (`Waiting`→`Called`→`In Consultation`→`Completed`, plus `Skipped`/`No Show`/`Cancelled`), walk-ins without fake appointments, `Call Next Patient`, full-page Active Consultation Desk |
 | **Clinical** | Consultations & EMR | `/consultations` | Implemented | Symptoms, unfabricated vitals, examination notes, diagnosis, signed notes |
-| **Clinical** | Prescriptions | `/prescriptions` | Implemented | Create clinical Rx (dosage, frequency, duration, meal rules), A4 print, revisions |
+| **Clinical** | Prescriptions | `/prescriptions` | Implemented | Create clinical Rx (dosage, frequency, duration, meal rules), saved templates, Repeat as Draft, basic text-match allergy warnings (override audited), A4 print, revisions |
 | **Clinical** | Medication Tracker | `/medications` | Implemented | Full-course schedules (`OD`/`BD`/`TDS`/`QID`/`QOD`/`WEEKLY`/`SOS`), medication follow-ups |
-| **Operations** | Billing & Payments | `/billing` | Implemented (sim pay) | Itemized invoices, Cash/UPI/Card partial payments, overpayment guard, refunds, receipts |
+| **Operations** | Billing & Payments | `/billing` | Implemented (sim pay) | Itemized GST invoices, Cash/UPI/Card partial payments, overpayment guard, refunds, printable tax invoice & receipt |
 | **Operations** | Follow-ups | `/followups` | Implemented | Dynamic aging statuses + accepted request → linked scheduled appointment |
 | **Operations** | Notifications | `/notifications` | Simulated | Recipient-scoped alerts (`readByUserIds[]`); `simulated: true`, no external gateway |
-| **Governance** | Reports & Analytics | `/reports` | Implemented (demo) | Live clinic metrics & visual summaries |
-| **Governance** | Staff & RBAC | `/staff` | Implemented (demo) | Staff directory and instant account activate/deactivate toggle |
-| **Governance** | Audit Logs | `/audit` | Implemented (memory) | Session operational trail including `RBAC_DENIED` entries |
-| **Governance** | Clinic Settings | `/settings` | Implemented (memory) | Clinic metadata, consultation fee, default tax %, demo toggle |
+| **Governance** | Reports & Analytics | `/reports` | Implemented (demo) | Live revenue chart from real payments, daily collection report + formula-safe CSV export |
+| **Governance** | Staff & RBAC | `/staff` | Implemented (demo) | Add/edit staff, simulated password reset, and instant account activate/deactivate toggle |
+| **Governance** | Audit Logs | `/audit` | Implemented (memory) | Session operational trail including `RBAC_DENIED`, `ALLERGY_OVERRIDE`, queue transitions, consent & data-rights events |
+| **Governance** | Clinic Settings | `/settings` | Implemented (memory) | Clinic metadata, consultation fee, GSTIN, default tax %, demo toggle |
 
 ---
 
@@ -414,8 +414,12 @@ npm run preview     # Preview production build locally
 - **No backend / no persistence:** All state resets on reload (`src/data/seedData.ts`).
 - **Frontend-only auth & RBAC:** Demo switcher without passwords, OAuth, MFA, or server enforcement.
 - **Simulated services:** Notifications (`simulated: true`), payments, and file upload metadata are local demos.
-- **Missing tooling:** No global React `ErrorBoundary`, no ESLint/Prettier scripts, and no Playwright/Cypress E2E suite yet.
-- **Static chart data:** `AdminDashboard` weekly chart uses `REVENUE_CHART_DATA` seed data.
+- **Missing tooling:** No ESLint script or Playwright/Cypress E2E suite yet (Prettier config and global `ErrorBoundary` are now configured).
+- **In-memory state:** All records reset on reload; token uniqueness and audit logs are demo-safe only (a production multi-device clinic requires a transactional backend).
+- **Allergy warning scope:** Basic case-insensitive text match only — **not** a full drug-safety or cross-reactivity screening engine.
+
+### Queue Documentation
+- [Queue System Audit](./docs/QUEUE_SYSTEM_AUDIT.md) · [Queue Workflow](./docs/QUEUE_WORKFLOW.md) · [Queue State Machine](./docs/QUEUE_STATE_MACHINE.md) · [Queue Implementation Report](./docs/QUEUE_IMPLEMENTATION_REPORT.md)
 
 ### Planned Production Roadmap
 1. **Resilience:** Add React `ErrorBoundary`, ESLint/Prettier, RTL/Playwright tests, and split `clinicSlice.ts` (`1,496` lines).
