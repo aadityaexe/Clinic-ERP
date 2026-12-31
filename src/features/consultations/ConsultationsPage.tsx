@@ -6,7 +6,7 @@ import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { addConsultation } from '@/features/clinic/clinicSlice';
 import { usePermission } from '@/permissions/usePermission';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { Badge, Button, Card, Input, Modal, Select, Textarea } from '@/components/common';
+import { Badge, Button, Card, Input, Modal, SearchableSelect, Select, Textarea } from '@/components/common';
 import { formatDate, generateId } from '@/utils/formatters';
 
 export const ConsultationsPage: React.FC = () => {
@@ -238,11 +238,18 @@ export const ConsultationsPage: React.FC = () => {
             </div>
           )}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Select
+            <SearchableSelect
               label="Patient"
               value={form.patientId}
-              options={patients.map((p) => ({ value: p.id, label: `${p.fullName} (${p.patientCode})` }))}
-              onChange={(e) => setForm({ ...form, patientId: e.target.value })}
+              searchPlaceholder="Search by patient name, ID, or phone…"
+              options={patients.map((p) => ({
+                value: p.id,
+                label: p.fullName,
+                sublabel: p.phone,
+                badge: p.patientCode,
+                keywords: `${p.phone} ${p.patientCode} ${p.email}`,
+              }))}
+              onChange={(val) => setForm({ ...form, patientId: val })}
             />
             <Input
               label="Follow-up Date"

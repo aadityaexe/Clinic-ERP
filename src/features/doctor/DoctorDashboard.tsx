@@ -10,12 +10,14 @@ import {
   Stethoscope,
 } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
-import { updateQueueStatus } from '@/features/clinic/clinicSlice';
+import { callNextPatient, updateQueueStatus } from '@/features/clinic/clinicSlice';
 import { usePermission } from '@/permissions/usePermission';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Badge, Button, Card, MetricCard } from '@/components/common';
 import { selectRefillReviewSchedules } from '@/features/clinic/selectors';
+import { compareQueueEntries, selectNextWaitingEntry } from '@/utils/queueStateMachine';
 import { calculateAge } from '@/utils/formatters';
+import { format } from 'date-fns';
 
 export const DoctorDashboard: React.FC = () => {
   const { queue, patients, prescriptions, medicationSchedules, followUps } = useAppSelector(
@@ -24,9 +26,17 @@ export const DoctorDashboard: React.FC = () => {
   const { actor, user } = usePermission();
   const dispatch = useAppDispatch();
 
-  const waitingQueue = queue.filter((q) => q.status === 'Waiting' || q.status === 'Called');
-  const activeConsult = queue.find((q) => q.status === 'In Consultation');
+  const todayYmd = format(new Date(), 'yyyy-MM-dd');
+  const myQueue = queue
+    .filter((q) => (q.sessionDate ?? todayYmd) === todayYmd)
+    .filter((q) => !user || user.role !== 'doctor' || q.doctorId === user.id)
+    .sort(compareQueueEntries);
+
+  const waitingQueue = myQueue.filter((q) => q.status === 'Waiting' || q.status === 'Called');
+  const activeConsult = myQueue.find((q) => q.status === 'In Consultation');
+  const calledEntry = myQueue.find((q) => q.status === 'Called');
   const activePatient = patients.find((p) => p.id === activeConsult?.patientId);
+  const nextWaiting = user ? selectNextWaitingEntry(queue, user.id, todayYmd) : undefined;
   const refillDue = selectRefillReviewSchedules(medicationSchedules);
 
   return (
@@ -86,19 +96,36 @@ export const DoctorDashboard: React.FC = () => {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Waiting Queue */}
         <Card className="lg:col-span-7" padding="lg">
-          <div className="mb-6 flex items-center justify-between">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-heading font-bold text-ink-950">Today’s Queue</h2>
-              <p className="text-caption text-text-secondary">Call patients directly into consultation</p>
+              <p className="text-caption text-text-secondary">
+                {calledEntry
+                  ? `Token #${calledEntry.tokenNumber} is currently called`
+                  : 'Call next patient or manage active consultation'}
+              </p>
             </div>
-            <Link to="/queue" className="text-caption font-semibold text-mint-700 hover:underline">
-              Full queue →
-            </Link>
+            <div className="flex items-center gap-2">
+              {user && nextWaiting && !calledEntry && (
+                <Button
+                  size="sm"
+                  variant="primary"
+                  onClick={() =>
+                    dispatch(callNextPatient({ doctorId: user.id, sessionDate: todayYmd, actor }))
+                  }
+                >
+                  Call Next Patient
+                </Button>
+              )}
+              <Link to="/queue" className="text-caption font-semibold text-mint-700 hover:underline">
+                Full queue →
+              </Link>
+            </div>
           </div>
 
           <div className="space-y-4">
-            {queue
-              .filter((q) => q.status !== 'Completed')
+            {myQueue
+              .filter((q) => q.status !== 'Completed' && q.status !== 'Cancelled')
               .map((entry) => {
                 const pat = patients.find((p) => p.id === entry.patientId);
                 return (
@@ -144,10 +171,21 @@ export const DoctorDashboard: React.FC = () => {
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
-                      {entry.status !== 'In Consultation' ? (
+                      {entry.status === 'Waiting' && (
                         <Button
                           size="sm"
                           variant="primary"
+                          onClick={() =>
+                            dispatch(updateQueueStatus({ id: entry.id, status: 'Called', actor }))
+                          }
+                        >
+                          Call Patient
+                        </Button>
+                      )}
+                      {entry.status === 'Called' && (
+                        <Button
+                          size="sm"
+                          variant="mint"
                           onClick={() =>
                             dispatch(
                               updateQueueStatus({
@@ -160,7 +198,8 @@ export const DoctorDashboard: React.FC = () => {
                         >
                           Start Consult
                         </Button>
-                      ) : (
+                      )}
+                      {entry.status === 'In Consultation' && (
                         <Button
                           size="sm"
                           variant="mint"

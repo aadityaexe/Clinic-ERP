@@ -20,11 +20,10 @@ import {
   CartesianGrid,
 } from 'recharts';
 import { useAppSelector } from '@/app/hooks';
-import { REVENUE_CHART_DATA } from '@/data/seedData';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Badge, Button, Card, MetricCard } from '@/components/common';
 import { format } from 'date-fns';
-import { selectRefillReviewSchedules } from '@/features/clinic/selectors';
+import { buildDailyCollectionSeries, selectRefillReviewSchedules } from '@/features/clinic/selectors';
 import { getInvoiceLedgerSummary } from '@/utils/invoiceMath';
 import { formatCurrency, formatDate, formatDateTime } from '@/utils/formatters';
 
@@ -39,6 +38,7 @@ export const AdminDashboard: React.FC = () => {
   const totalCollected = invoices.reduce((sum, i) => sum + getInvoiceLedgerSummary(i).netCollected, 0);
   const pendingDues = invoices.reduce((sum, i) => sum + getInvoiceLedgerSummary(i).balanceDue, 0);
   const refillAlerts = selectRefillReviewSchedules(medicationSchedules);
+  const dailyRevenue = buildDailyCollectionSeries(invoices);
 
   return (
     <div className="space-y-6">
@@ -100,14 +100,14 @@ export const AdminDashboard: React.FC = () => {
         <Card variant="glass" className="lg:col-span-8" padding="lg">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-heading font-bold text-ink-950">Weekly Revenue & Footfall</h2>
-              <p className="text-caption text-text-secondary">Simulated outpatient billing snapshot</p>
+              <h2 className="text-heading font-bold text-ink-950">Daily Collections Trend</h2>
+              <p className="text-caption text-text-secondary">Aggregated from real invoice payments (net of refunds)</p>
             </div>
-            <Badge tone="mint">Last 6 working days</Badge>
+            <Badge tone="mint">Live Ledger</Badge>
           </div>
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={REVENUE_CHART_DATA} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+              <AreaChart data={dailyRevenue} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
                 <defs>
                   <linearGradient id="mintArea" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#46ce91" stopOpacity={0.32} />
@@ -115,7 +115,7 @@ export const AdminDashboard: React.FC = () => {
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(11,15,13,0.06)" vertical={false} />
-                <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fill: '#667069', fontSize: 12 }} />
+                <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: '#667069', fontSize: 12 }} />
                 <YAxis axisLine={false} tickLine={false} tick={{ fill: '#667069', fontSize: 12 }} />
                 <Tooltip
                   contentStyle={{
@@ -127,7 +127,7 @@ export const AdminDashboard: React.FC = () => {
                 />
                 <Area
                   type="monotone"
-                  dataKey="revenue"
+                  dataKey="netCollected"
                   stroke="#11915d"
                   strokeWidth={2.5}
                   fill="url(#mintArea)"

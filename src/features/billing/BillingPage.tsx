@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { CreditCard, Plus, RotateCcw } from 'lucide-react';
+import { CreditCard, Plus, Printer, RotateCcw } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { createInvoice, recordPayment, refundInvoice } from '@/features/clinic/clinicSlice';
 import { usePermission } from '@/permissions/usePermission';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { Badge, Button, Card, Input, MetricCard, Modal, Select } from '@/components/common';
+import { Badge, Button, Card, Input, MetricCard, Modal, SearchableSelect, Select } from '@/components/common';
 import { formatCurrency, formatDateTime, generateId } from '@/utils/formatters';
 import { calculateInvoiceTotals, getInvoiceLedgerSummary } from '@/utils/invoiceMath';
 import type { Invoice, PaymentRecord } from '@/types/domain';
@@ -26,6 +26,7 @@ export const BillingPage: React.FC = () => {
   const [refundReason, setRefundReason] = useState('');
   const [refundError, setRefundError] = useState<string | null>(null);
   const [refundSuccess, setRefundSuccess] = useState<string | null>(null);
+  const [printTarget, setPrintTarget] = useState<Invoice | null>(null);
   const [invPatientId, setInvPatientId] = useState(patients[0]?.id ?? 'pat-101');
   const [invDesc, setInvDesc] = useState('Specialist Consultation');
   const [invAmount, setInvAmount] = useState(String(settings.consultationFee));
@@ -172,6 +173,14 @@ export const BillingPage: React.FC = () => {
                 <div><div className="text-text-muted">Balance</div><div className="font-bold text-ink-950">{formatCurrency(balance)}</div></div>
               </div>
               <div className="flex flex-wrap items-center justify-end gap-2">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  leftIcon={<Printer className="h-3.5 w-3.5" />}
+                  onClick={() => setPrintTarget(inv)}
+                >
+                  Print
+                </Button>
                 {can('billing:write:clinic') && balance > 0 && inv.status !== 'Refunded' && (
                   <Button
                     size="sm"
@@ -253,6 +262,14 @@ export const BillingPage: React.FC = () => {
                       </Badge>
                     </td>
                     <td className="px-6 py-4 text-right space-x-1.5">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        leftIcon={<Printer className="h-3.5 w-3.5" />}
+                        onClick={() => setPrintTarget(inv)}
+                      >
+                        Print
+                      </Button>
                       {can('billing:write:clinic') && balance > 0 && inv.status !== 'Refunded' && (
                         <Button
                           size="sm"
@@ -441,11 +458,18 @@ export const BillingPage: React.FC = () => {
               {invError}
             </div>
           )}
-          <Select
+          <SearchableSelect
             label="Patient"
             value={invPatientId}
-            options={patients.map((p) => ({ value: p.id, label: `${p.fullName} (${p.patientCode})` }))}
-            onChange={(e) => setInvPatientId(e.target.value)}
+            searchPlaceholder="Search by patient name, ID, or phone…"
+            options={patients.map((p) => ({
+              value: p.id,
+              label: p.fullName,
+              sublabel: p.phone,
+              badge: p.patientCode,
+              keywords: `${p.phone} ${p.patientCode} ${p.email}`,
+            }))}
+            onChange={setInvPatientId}
           />
           <Input
             label="Service / Description"
@@ -459,6 +483,150 @@ export const BillingPage: React.FC = () => {
             onChange={(e) => setInvAmount(e.target.value)}
           />
         </form>
+      </Modal>
+
+      {/* Printable Invoice & Receipt Modal */}
+      <Modal
+        open={Boolean(printTarget)}
+        onClose={() => setPrintTarget(null)}
+        title={`Invoice & Receipt · ${printTarget?.invoiceNumber ?? ''}`}
+        size="lg"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setPrintTarget(null)}>Close</Button>
+            <Button
+              variant="primary"
+              leftIcon={<Printer className="h-4 w-4" />}
+              onClick={() => window.print()}
+            >
+              Print / Save PDF
+            </Button>
+          </>
+        }
+      >
+        {printTarget && (() => {
+          const pat = patients.find((p) => p.id === printTarget.patientId);
+          const ledger = getInvoiceLedgerSummary(printTarget);
+          const totals = calculateInvoiceTotals(
+            printTarget.items,
+            printTarget.discount,
+            printTarget.taxPercent
+          );
+          return (
+            <div className="rounded-2xl border border-border-strong bg-white p-6 space-y-5 print-card">
+              <div className="flex items-start justify-between border-b border-ink-200 pb-4">
+                <div>
+                  <h3 className="font-display text-xl font-bold text-ink-950">{settings.clinicName}</h3>
+                  <p className="text-xs text-text-secondary">{settings.address}</p>
+                  <p className="text-xs text-text-muted">
+                    {settings.phone} · Reg: {settings.registrationNumber}
+                  </p>
+                  {settings.gstNumber && (
+                    <p className="text-xs text-text-muted">GSTIN: {settings.gstNumber}</p>
+                  )}
+                </div>
+                <div className="text-right">
+                  <div className="text-caption font-semibold uppercase tracking-wider text-mint-700">
+                    {ledger.balanceDue === 0 ? 'Payment Receipt' : 'Tax Invoice'}
+                  </div>
+                  <div className="font-mono text-sm font-bold text-ink-950">{printTarget.invoiceNumber}</div>
+                  <div className="text-xs text-text-muted">{formatDateTime(printTarget.issuedAt)}</div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 text-xs bg-bg-primary rounded-xl p-3.5">
+                <div><strong>Patient:</strong> {pat?.fullName} ({pat?.patientCode})</div>
+                <div><strong>Status:</strong> {printTarget.status}</div>
+                <div className="col-span-2"><strong>Phone:</strong> {pat?.phone ?? '—'}</div>
+              </div>
+
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="border-b border-ink-200 text-text-muted">
+                    <th className="py-2">Description</th>
+                    <th className="py-2">Category</th>
+                    <th className="py-2 text-right">Qty</th>
+                    <th className="py-2 text-right">Rate</th>
+                    <th className="py-2 text-right">Amount</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-ink-100">
+                  {printTarget.items.map((it) => (
+                    <tr key={it.id}>
+                      <td className="py-2.5 font-medium text-ink-950">{it.description}</td>
+                      <td className="py-2.5 text-text-muted">{it.category}</td>
+                      <td className="py-2.5 text-right">{it.quantity}</td>
+                      <td className="py-2.5 text-right">{formatCurrency(it.unitPrice)}</td>
+                      <td className="py-2.5 text-right font-semibold">
+                        {formatCurrency(it.quantity * it.unitPrice)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+
+              <div className="flex justify-end border-t border-ink-200 pt-3">
+                <div className="w-64 space-y-1.5 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-text-muted">Subtotal</span>
+                    <span>{formatCurrency(totals.subtotal)}</span>
+                  </div>
+                  {totals.discount > 0 && (
+                    <div className="flex justify-between">
+                      <span className="text-text-muted">Discount</span>
+                      <span>− {formatCurrency(totals.discount)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between">
+                    <span className="text-text-muted">GST / Tax ({printTarget.taxPercent}%)</span>
+                    <span>{formatCurrency(totals.taxAmount)}</span>
+                  </div>
+                  <div className="flex justify-between border-t border-ink-200 pt-1.5 text-sm font-bold text-ink-950">
+                    <span>Total</span>
+                    <span>{formatCurrency(totals.totalAmount)}</span>
+                  </div>
+                  <div className="flex justify-between text-status-success">
+                    <span>Net Collected</span>
+                    <span>{formatCurrency(ledger.netCollected)}</span>
+                  </div>
+                  <div className="flex justify-between font-semibold text-ink-950">
+                    <span>Balance Due</span>
+                    <span>{formatCurrency(ledger.balanceDue)}</span>
+                  </div>
+                </div>
+              </div>
+
+              {printTarget.payments.length > 0 && (
+                <div className="space-y-1.5 border-t border-ink-100 pt-3 text-xs">
+                  <div className="font-semibold text-ink-950">Payment Ledger</div>
+                  {printTarget.payments.map((p) => (
+                    <div key={p.id} className="flex justify-between text-text-secondary">
+                      <span>{p.method} · {p.reference} · {formatDateTime(p.paidAt)}</span>
+                      <span className="font-semibold text-ink-950">{formatCurrency(p.amount)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {(printTarget.refunds?.length ?? 0) > 0 && (
+                <div className="space-y-1.5 border-t border-ink-100 pt-3 text-xs">
+                  <div className="font-semibold text-status-warning">Refund Ledger</div>
+                  {printTarget.refunds?.map((r) => (
+                    <div key={r.id} className="flex justify-between text-text-secondary">
+                      <span>{r.reference} · {r.reason}</span>
+                      <span className="font-semibold text-status-warning">− {formatCurrency(r.amount)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex justify-between pt-4 text-caption text-text-muted border-t border-ink-100">
+                <span>Fictional demo receipt · No payment gateway connected</span>
+                <span className="font-semibold text-ink-950">{settings.clinicName}</span>
+              </div>
+            </div>
+          );
+        })()}
       </Modal>
     </div>
   );

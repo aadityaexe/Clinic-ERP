@@ -5,7 +5,9 @@ import type {
   AppointmentStatus,
   AuditLog,
   ClinicSettings,
+  ConsentRecord,
   Consultation,
+  DataRightsRequest,
   FollowUp,
   Invoice,
   MedicationSchedule,
@@ -14,6 +16,7 @@ import type {
   PatientDocument,
   PaymentRecord,
   Prescription,
+  PrescriptionTemplate,
   QueueEntry,
   RefundRecord,
   UserAccount,
@@ -41,6 +44,14 @@ import {
   isFutureDoseDate,
 } from '@/utils/medicationMath';
 import { getInvoiceLedgerSummary, roundMoney } from '@/utils/invoiceMath';
+import {
+  allocateNextToken,
+  canTransitionQueueStatus,
+  findActiveQueueEntryForPatient,
+  isRoleAllowedForQueueTransition,
+  REASON_REQUIRED_STATUSES,
+  selectNextWaitingEntry,
+} from '@/utils/queueStateMachine';
 import { generateId } from '@/utils/formatters';
 import { isNotificationVisibleToUser } from './selectors';
 
@@ -53,6 +64,9 @@ export interface ClinicState {
   consultations: Consultation[];
   prescriptions: Prescription[];
   medicationSchedules: MedicationSchedule[];
+  prescriptionTemplates: PrescriptionTemplate[];
+  consents: ConsentRecord[];
+  dataRightsRequests: DataRightsRequest[];
   invoices: Invoice[];
   followUps: FollowUp[];
   notifications: NotificationItem[];
@@ -69,6 +83,58 @@ const initialState: ClinicState = {
   consultations: SEED_CONSULTATIONS,
   prescriptions: SEED_PRESCRIPTIONS,
   medicationSchedules: SEED_MEDICATION_SCHEDULES,
+  prescriptionTemplates: [
+    {
+      id: 'tpl-1',
+      name: 'Viral URI Supportive Care',
+      diagnosisSummary: 'Acute Viral Upper Respiratory Infection',
+      specialInstructions: 'Adequate hydration, steam inhalation, and review if fever persists > 3 days.',
+      createdBy: 'Dr. Arjun Mehta',
+      createdAt: new Date().toISOString(),
+      items: [
+        {
+          medicineId: 'med-1',
+          brandName: 'Dolo 650',
+          genericName: 'Paracetamol',
+          strength: '650 mg',
+          route: 'Oral',
+          dosage: '1 tablet',
+          pattern: 'TDS',
+          doseUnitsPerIntake: 1,
+          mealInstruction: 'After Meal',
+          durationDays: 3,
+          totalQuantity: 9,
+          instructions: 'For fever or body ache',
+        },
+        {
+          medicineId: 'med-4',
+          brandName: 'Montair LC',
+          genericName: 'Montelukast + Levocetirizine',
+          strength: '10/5 mg',
+          route: 'Oral',
+          dosage: '1 tablet',
+          pattern: 'OD',
+          doseUnitsPerIntake: 1,
+          mealInstruction: 'After Meal',
+          durationDays: 5,
+          totalQuantity: 5,
+          instructions: 'Take at bedtime',
+        },
+      ],
+    },
+  ],
+  consents: [
+    {
+      id: 'cns-1',
+      patientId: 'pat-101',
+      purpose: 'Outpatient clinical care, electronic health record storage & appointment coordination',
+      noticeVersion: 'v1.0',
+      grantedAt: new Date().toISOString(),
+      grantedBy: 'Rahul Sharma',
+      status: 'Active',
+    },
+  ],
+  dataRightsRequests: [],
   invoices: SEED_INVOICES,
   followUps: SEED_FOLLOWUPS,
   notifications: SEED_NOTIFICATIONS,
@@ -323,28 +389,60 @@ export const clinicSlice = createSlice({
         const alreadyQueued = state.queue.some((q) => q.appointmentId === apt.id);
         if (!alreadyQueued) {
           const sessionDate = apt.date;
-          const sameSession = state.queue.filter(
-            (q) => (q.sessionDate ?? sessionDate) === sessionDate && q.doctorId === apt.doctorId
+          const dupPatient = findActiveQueueEntryForPatient(
+            state.queue,
+            apt.patientId,
+            sessionDate,
+            apt.doctorId
           );
-          const maxToken = sameSession.reduce((max, q) => Math.max(max, q.tokenNumber), 0);
-          const token = apt.tokenNumber ?? maxToken + 1;
+          if (dupPatient) {
+            state.lastError = `Patient already has an active queue entry (Token #${dupPatient.tokenNumber}) on ${sessionDate}.`;
+            return;
+          }
+          const token = apt.tokenNumber ?? allocateNextToken(state.queue, apt.doctorId, sessionDate);
+          const nowIso = new Date().toISOString();
           apt.tokenNumber = token;
           state.queue.push({
             id: generateId('QUE'),
             appointmentId: apt.id,
+            visitType: 'Appointment',
+            visitReason: apt.reason,
             patientId: apt.patientId,
             doctorId: apt.doctorId,
             sessionDate,
             tokenNumber: token,
             status: 'Waiting',
             checkInTime: format(new Date(), 'HH:mm'),
+            checkedInAt: nowIso,
             priority: 'Normal',
+            statusHistory: [
+              {
+                from: null,
+                to: 'Waiting',
+                at: nowIso,
+                by: auth.name,
+                role: auth.role,
+                reason: 'Appointment check-in',
+              },
+            ],
           });
         }
       } else if (status === 'Cancelled' || status === 'No Show') {
         const q = state.queue.find((entry) => entry.appointmentId === apt.id);
-        if (q && q.status !== 'Completed') {
+        if (q && q.status !== 'Completed' && q.status !== 'Cancelled') {
+          const prevStatus = q.status;
+          const nowIso = new Date().toISOString();
           q.status = 'Cancelled';
+          q.statusReason = `Appointment marked ${status}`;
+          if (!q.statusHistory) q.statusHistory = [];
+          q.statusHistory.push({
+            from: prevStatus,
+            to: 'Cancelled',
+            at: nowIso,
+            by: auth.name,
+            role: auth.role,
+            reason: q.statusReason,
+          });
         }
       }
 
@@ -358,11 +456,343 @@ export const clinicSlice = createSlice({
       );
     },
 
+    checkInAppointment(
+      state,
+      action: PayloadAction<{
+        appointmentId: string;
+        priority?: QueueEntry['priority'];
+        actor: ActorMeta;
+      }>
+    ) {
+      const { appointmentId, priority = 'Normal', actor } = action.payload;
+      const auth = authorize(
+        state,
+        actor,
+        'queue:write:clinic',
+        'Queue',
+        appointmentId,
+        'Blocked unauthorized appointment check-in.'
+      );
+      if (!auth) return;
+
+      const apt = state.appointments.find((a) => a.id === appointmentId);
+      if (!apt) {
+        state.lastError = 'Appointment not found.';
+        return;
+      }
+      if (apt.status === 'Cancelled' || apt.status === 'No Show' || apt.status === 'Completed') {
+        state.lastError = `Cannot check in an appointment with status "${apt.status}".`;
+        return;
+      }
+      const existingByApt = state.queue.find((q) => q.appointmentId === apt.id);
+      if (existingByApt) {
+        state.lastError = `Appointment is already checked in with Token #${existingByApt.tokenNumber}.`;
+        return;
+      }
+      const sessionDate = apt.date;
+      const dupPatient = findActiveQueueEntryForPatient(
+        state.queue,
+        apt.patientId,
+        sessionDate,
+        apt.doctorId
+      );
+      if (dupPatient) {
+        state.lastError = `Patient already has an active queue entry (Token #${dupPatient.tokenNumber}) on ${sessionDate}.`;
+        return;
+      }
+
+      const token = apt.tokenNumber ?? allocateNextToken(state.queue, apt.doctorId, sessionDate);
+      const nowIso = new Date().toISOString();
+      const entryId = generateId('QUE');
+      apt.tokenNumber = token;
+      apt.status = 'Checked In';
+
+      state.queue.push({
+        id: entryId,
+        appointmentId: apt.id,
+        visitType: 'Appointment',
+        visitReason: apt.reason,
+        patientId: apt.patientId,
+        doctorId: apt.doctorId,
+        sessionDate,
+        tokenNumber: token,
+        status: 'Waiting',
+        checkInTime: format(new Date(), 'HH:mm'),
+        checkedInAt: nowIso,
+        priority,
+        statusHistory: [
+          {
+            from: null,
+            to: 'Waiting',
+            at: nowIso,
+            by: auth.name,
+            role: auth.role,
+            reason: 'Appointment check-in',
+          },
+        ],
+      });
+
+      state.lastError = null;
+      appendAudit(
+        state,
+        auth,
+        'QUEUE_CHECKIN_APPOINTMENT',
+        'Queue',
+        `Token #${token}`,
+        `Checked in appointment ${apt.id} → Waiting (priority: ${priority}).`
+      );
+    },
+
+    addWalkInToQueue(
+      state,
+      action: PayloadAction<{
+        patientId: string;
+        doctorId: string;
+        visitReason?: string;
+        priority?: QueueEntry['priority'];
+        sessionDate?: string;
+        actor: ActorMeta;
+      }>
+    ) {
+      const { patientId, doctorId, visitReason, priority = 'Normal', sessionDate, actor } = action.payload;
+      const auth = authorize(
+        state,
+        actor,
+        'queue:write:clinic',
+        'Queue',
+        patientId,
+        'Blocked unauthorized walk-in registration.'
+      );
+      if (!auth) return;
+
+      const patient = state.patients.find((p) => p.id === patientId);
+      if (!patient) {
+        state.lastError = 'Selected patient was not found.';
+        return;
+      }
+      const doctor = state.staff.find((s) => s.id === doctorId && s.role === 'doctor' && s.active);
+      if (!doctor) {
+        state.lastError = 'Selected doctor is not active or unavailable.';
+        return;
+      }
+
+      const serviceDate = sessionDate ?? format(new Date(), 'yyyy-MM-dd');
+      const dupPatient = findActiveQueueEntryForPatient(state.queue, patientId, serviceDate, doctorId);
+      if (dupPatient) {
+        state.lastError = `${patient.fullName} already has an active queue entry (Token #${dupPatient.tokenNumber}) on ${serviceDate}.`;
+        return;
+      }
+
+      const token = allocateNextToken(state.queue, doctorId, serviceDate);
+      const nowIso = new Date().toISOString();
+      state.queue.push({
+        id: generateId('QUE'),
+        visitType: 'Walk-in',
+        visitReason: visitReason?.trim() || 'Walk-in outpatient visit',
+        patientId,
+        doctorId,
+        sessionDate: serviceDate,
+        tokenNumber: token,
+        status: 'Waiting',
+        checkInTime: format(new Date(), 'HH:mm'),
+        checkedInAt: nowIso,
+        priority,
+        statusHistory: [
+          {
+            from: null,
+            to: 'Waiting',
+            at: nowIso,
+            by: auth.name,
+            role: auth.role,
+            reason: 'Walk-in check-in',
+          },
+        ],
+      });
+
+      state.lastError = null;
+      appendAudit(
+        state,
+        auth,
+        'QUEUE_WALKIN_ADDED',
+        'Queue',
+        `Token #${token}`,
+        `Added walk-in patient ${patient.fullName} for ${doctor.name} (priority: ${priority}).`
+      );
+    },
+
+    callNextPatient(
+      state,
+      action: PayloadAction<{ doctorId: string; sessionDate?: string; actor: ActorMeta }>
+    ) {
+      const { doctorId, sessionDate, actor } = action.payload;
+      const auth = authorize(
+        state,
+        actor,
+        'queue:write:clinic',
+        'Queue',
+        doctorId,
+        'Blocked unauthorized Call Next Patient action.'
+      );
+      if (!auth) return;
+
+      const serviceDate = sessionDate ?? format(new Date(), 'yyyy-MM-dd');
+      const alreadyCalled = state.queue.find(
+        (q) =>
+          q.doctorId === doctorId &&
+          (q.sessionDate ?? serviceDate) === serviceDate &&
+          q.status === 'Called'
+      );
+      if (alreadyCalled) {
+        state.lastError = `Token #${alreadyCalled.tokenNumber} is already called. Start consultation, skip, or mark no-show first.`;
+        return;
+      }
+
+      const next = selectNextWaitingEntry(state.queue, doctorId, serviceDate);
+      if (!next) {
+        state.lastError = 'No waiting patients left in this queue.';
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      const prevStatus = next.status;
+      next.status = 'Called';
+      next.calledAt = nowIso;
+      if (!next.statusHistory) next.statusHistory = [];
+      next.statusHistory.push({
+        from: prevStatus,
+        to: 'Called',
+        at: nowIso,
+        by: auth.name,
+        role: auth.role,
+        reason: 'Call Next Patient',
+      });
+      state.lastError = null;
+
+      appendAudit(
+        state,
+        auth,
+        'QUEUE_CALLED',
+        'Queue',
+        `Token #${next.tokenNumber}`,
+        `Transitioned ${prevStatus} → Called (Call Next Patient).`
+      );
+    },
+
+    rescheduleAppointment(
+      state,
+      action: PayloadAction<{
+        id: string;
+        date: string;
+        timeSlot: string;
+        reason: string;
+        actor: ActorMeta;
+      }>
+    ) {
+      const { id, date, timeSlot, reason, actor } = action.payload;
+      const auth = authorize(
+        state,
+        actor,
+        'appointments:write:clinic',
+        'Appointment',
+        id,
+        'Blocked unauthorized appointment reschedule.'
+      );
+      if (!auth) return;
+
+      const trimmedReason = reason.trim();
+      if (!trimmedReason) {
+        state.lastError = 'A reason is required to reschedule an appointment.';
+        return;
+      }
+
+      const apt = state.appointments.find((a) => a.id === id);
+      if (!apt) return;
+
+      const conflict = state.appointments.some(
+        (a) =>
+          a.id !== apt.id &&
+          a.doctorId === apt.doctorId &&
+          a.date === date &&
+          a.timeSlot === timeSlot &&
+          a.status !== 'Cancelled' &&
+          a.status !== 'No Show'
+      );
+      if (conflict) {
+        state.lastError = `Slot conflict: doctor already has an appointment on ${date} at ${timeSlot}.`;
+        return;
+      }
+
+      const prev = { date: apt.date, timeSlot: apt.timeSlot };
+      apt.rescheduledFrom = prev;
+      apt.rescheduleReason = trimmedReason;
+      apt.date = date;
+      apt.timeSlot = timeSlot;
+      apt.status = 'Scheduled';
+      state.lastError = null;
+
+      appendAudit(
+        state,
+        auth,
+        'APPOINTMENT_RESCHEDULED',
+        'Appointment',
+        apt.id,
+        `Rescheduled from ${prev.date} ${prev.timeSlot} to ${date} ${timeSlot}. Reason: ${trimmedReason}.`
+      );
+    },
+
+    cancelAppointmentWithReason(
+      state,
+      action: PayloadAction<{ id: string; reason: string; actor: ActorMeta }>
+    ) {
+      const { id, reason, actor } = action.payload;
+      const auth = authorize(
+        state,
+        actor,
+        'appointments:write:clinic',
+        'Appointment',
+        id,
+        'Blocked unauthorized appointment cancellation.'
+      );
+      if (!auth) return;
+
+      const trimmedReason = reason.trim();
+      if (!trimmedReason) {
+        state.lastError = 'A reason is required to cancel an appointment.';
+        return;
+      }
+
+      const apt = state.appointments.find((a) => a.id === id);
+      if (!apt) return;
+
+      apt.status = 'Cancelled';
+      apt.cancelReason = trimmedReason;
+      const q = state.queue.find((entry) => entry.appointmentId === apt.id);
+      if (q && q.status !== 'Completed') {
+        q.status = 'Cancelled';
+      }
+      state.lastError = null;
+
+      appendAudit(
+        state,
+        auth,
+        'APPOINTMENT_CANCELLED',
+        'Appointment',
+        apt.id,
+        `Cancelled appointment. Reason: ${trimmedReason}.`,
+        'warning'
+      );
+    },
+
     updateQueueStatus(
       state,
-      action: PayloadAction<{ id: string; status: QueueEntry['status']; actor: ActorMeta }>
+      action: PayloadAction<{
+        id: string;
+        status: QueueEntry['status'];
+        reason?: string;
+        actor: ActorMeta;
+      }>
     ) {
-      const { id, status, actor } = action.payload;
+      const { id, status, reason, actor } = action.payload;
       const auth = authorize(
         state,
         actor,
@@ -376,36 +806,101 @@ export const clinicSlice = createSlice({
       const entry = state.queue.find((q) => q.id === id);
       if (!entry) return;
 
-      // F16: Enforce one active 'In Consultation' per doctor per session.
+      const prevStatus = entry.status;
+      const sessionDate = entry.sessionDate ?? format(new Date(), 'yyyy-MM-dd');
+
+      // 1. Enforce role-specific transition permissions (clinical transitions are doctor-only).
+      const roleCheck = isRoleAllowedForQueueTransition(auth.role, prevStatus, status);
+      if (!roleCheck.allowed) {
+        state.lastError = roleCheck.reason ?? 'Unauthorized queue transition.';
+        appendAudit(
+          state,
+          auth,
+          'RBAC_DENIED',
+          'Queue',
+          `Token #${entry.tokenNumber}`,
+          `Blocked ${prevStatus} → ${status}: ${state.lastError}`,
+          'warning'
+        );
+        return;
+      }
+
+      // 2. Enforce one active 'In Consultation' per doctor per session before other checks.
       if (status === 'In Consultation') {
         const activeOther = state.queue.find(
           (q) =>
             q.id !== entry.id &&
             q.doctorId === entry.doctorId &&
-            (q.sessionDate ?? 'current') === (entry.sessionDate ?? 'current') &&
+            (q.sessionDate ?? sessionDate) === sessionDate &&
             q.status === 'In Consultation'
         );
         if (activeOther) {
           state.lastError = `Token #${activeOther.tokenNumber} is already in consultation with this doctor. Complete it first.`;
           return;
         }
+        if (auth.role === 'doctor' && entry.doctorId !== auth.id) {
+          state.lastError = 'This token is assigned to another doctor.';
+          appendAudit(
+            state,
+            auth,
+            'RBAC_DENIED',
+            'Queue',
+            `Token #${entry.tokenNumber}`,
+            `Doctor ${auth.name} blocked from claiming another doctor's patient.`,
+            'warning'
+          );
+          return;
+        }
       }
 
+      // 3. Enforce centralized state machine transitions.
+      if (!canTransitionQueueStatus(prevStatus, status)) {
+        state.lastError = `Invalid queue transition: ${prevStatus} → ${status}.`;
+        return;
+      }
+
+      // 4. Require reason for Skip / No Show / Cancel.
+      const trimmedReason = reason?.trim() ?? '';
+      if (REASON_REQUIRED_STATUSES.has(status) && !trimmedReason) {
+        state.lastError = `A reason is required to mark a token as "${status}".`;
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
       entry.status = status;
-      const apt = state.appointments.find((a) => a.id === entry.appointmentId);
+      entry.statusReason = trimmedReason || undefined;
+      if (status === 'Called') entry.calledAt = nowIso;
+      if (status === 'In Consultation') entry.consultationStartedAt = nowIso;
+      if (status === 'Completed') entry.completedAt = nowIso;
+      if (!entry.statusHistory) entry.statusHistory = [];
+      entry.statusHistory.push({
+        from: prevStatus,
+        to: status,
+        at: nowIso,
+        by: auth.name,
+        role: auth.role,
+        reason: trimmedReason || undefined,
+      });
+
+      const apt = entry.appointmentId
+        ? state.appointments.find((a) => a.id === entry.appointmentId)
+        : undefined;
       if (apt) {
         if (status === 'In Consultation') apt.status = 'In Consultation';
         if (status === 'Completed') apt.status = 'Completed';
         if (status === 'Cancelled') apt.status = 'Cancelled';
+        if (status === 'No Show') apt.status = 'No Show';
       }
+
       state.lastError = null;
       appendAudit(
         state,
         auth,
-        'QUEUE_UPDATED',
+        `QUEUE_${status.replace(/\s+/g, '_').toUpperCase()}`,
         'Queue',
         `Token #${entry.tokenNumber}`,
-        `Queue status changed to ${status}.`
+        `${prevStatus} → ${status}${trimmedReason ? ` (Reason: ${trimmedReason})` : ''}.`,
+        status === 'Cancelled' || status === 'No Show' ? 'warning' : 'info'
       );
     },
 
@@ -546,6 +1041,74 @@ export const clinicSlice = createSlice({
         'Prescription',
         prescription.rxNumber,
         `Issued signed Rx (${prescription.items.length} medicines) with full dated medication schedules.`
+      );
+
+      if (prescription.allergyOverrides && prescription.allergyOverrides.length > 0) {
+        prescription.allergyOverrides.forEach((ov) => {
+          appendAudit(
+            state,
+            auth,
+            'ALLERGY_OVERRIDE',
+            'Prescription',
+            prescription.rxNumber,
+            `Basic text-match allergy warning overridden for ${ov.medicineName} (matched recorded allergy "${ov.allergen}"). Reason: ${ov.reason}.`,
+            'warning'
+          );
+        });
+      }
+    },
+
+    savePrescriptionTemplate(
+      state,
+      action: PayloadAction<{ template: PrescriptionTemplate; actor: ActorMeta }>
+    ) {
+      const { template, actor } = action.payload;
+      const auth = authorize(
+        state,
+        actor,
+        'prescriptions:write:clinic',
+        'PrescriptionTemplate',
+        template.id,
+        'Blocked unauthorized prescription template save.'
+      );
+      if (!auth) return;
+
+      state.prescriptionTemplates.unshift(template);
+      appendAudit(
+        state,
+        auth,
+        'RX_TEMPLATE_SAVED',
+        'PrescriptionTemplate',
+        template.id,
+        `Saved prescription template "${template.name}" (${template.items.length} medicine(s)).`
+      );
+    },
+
+    deletePrescriptionTemplate(
+      state,
+      action: PayloadAction<{ id: string; actor: ActorMeta }>
+    ) {
+      const { id, actor } = action.payload;
+      const auth = authorize(
+        state,
+        actor,
+        'prescriptions:write:clinic',
+        'PrescriptionTemplate',
+        id,
+        'Blocked unauthorized prescription template deletion.'
+      );
+      if (!auth) return;
+
+      const idx = state.prescriptionTemplates.findIndex((t) => t.id === id);
+      if (idx === -1) return;
+      const [removed] = state.prescriptionTemplates.splice(idx, 1);
+      appendAudit(
+        state,
+        auth,
+        'RX_TEMPLATE_DELETED',
+        'PrescriptionTemplate',
+        id,
+        `Removed prescription template "${removed.name}".`
       );
     },
 
@@ -1131,6 +1694,286 @@ export const clinicSlice = createSlice({
       );
     },
 
+    addStaffMember(
+      state,
+      action: PayloadAction<{ member: UserAccount; actor: ActorMeta }>
+    ) {
+      const { member, actor } = action.payload;
+      const auth = authorize(
+        state,
+        actor,
+        'staff:write:clinic',
+        'Staff',
+        member.email,
+        'Blocked unauthorized staff account creation.'
+      );
+      if (!auth) return;
+
+      const duplicate = state.staff.some(
+        (s) => s.email.toLowerCase() === member.email.toLowerCase()
+      );
+      if (duplicate) {
+        state.lastError = `A staff account with email ${member.email} already exists.`;
+        return;
+      }
+
+      state.staff.push(member);
+      state.lastError = null;
+      appendAudit(
+        state,
+        auth,
+        'STAFF_CREATED',
+        'Staff',
+        member.email,
+        `Added ${member.name} (${member.role}).`
+      );
+    },
+
+    updateStaffMember(
+      state,
+      action: PayloadAction<{
+        id: string;
+        patch: Partial<Pick<UserAccount, 'name' | 'title' | 'department' | 'phone' | 'role'>>;
+        actor: ActorMeta;
+      }>
+    ) {
+      const { id, patch, actor } = action.payload;
+      const auth = authorize(
+        state,
+        actor,
+        'staff:write:clinic',
+        'Staff',
+        id,
+        'Blocked unauthorized staff profile update.'
+      );
+      if (!auth) return;
+
+      const idx = state.staff.findIndex((s) => s.id === id);
+      if (idx === -1) return;
+      state.staff[idx] = { ...state.staff[idx], ...patch };
+      appendAudit(
+        state,
+        auth,
+        'STAFF_UPDATED',
+        'Staff',
+        state.staff[idx].email,
+        `Updated profile for ${state.staff[idx].name}.`
+      );
+    },
+
+    resetStaffPassword(
+      state,
+      action: PayloadAction<{ id: string; actor: ActorMeta }>
+    ) {
+      const { id, actor } = action.payload;
+      const auth = authorize(
+        state,
+        actor,
+        'staff:write:clinic',
+        'Staff',
+        id,
+        'Blocked unauthorized password reset request.'
+      );
+      if (!auth) return;
+
+      const member = state.staff.find((s) => s.id === id);
+      if (!member) return;
+      member.passwordResetAt = new Date().toISOString();
+      appendAudit(
+        state,
+        auth,
+        'STAFF_PASSWORD_RESET_SIMULATED',
+        'Staff',
+        member.email,
+        `Triggered simulated password reset link for ${member.name} (no real email sent in demo mode).`,
+        'warning'
+      );
+    },
+
+    // ── Consent & Patient Data Rights ──
+    recordConsent(
+      state,
+      action: PayloadAction<{ consent: ConsentRecord; actor: ActorMeta }>
+    ) {
+      const { consent, actor } = action.payload;
+      const account = resolveAuthoritativeActor(state, actor);
+      if (!account) return;
+
+      const isClinicWriter = hasPermission(account.role, 'patients:write:clinic');
+      const isOwnPatient =
+        hasPermission(account.role, 'patients:read:own') &&
+        account.patientId === consent.patientId;
+
+      if (!isClinicWriter && !isOwnPatient) {
+        state.lastError = 'Not authorized to record consent for this patient.';
+        appendAudit(
+          state,
+          account,
+          'RBAC_DENIED',
+          'Consent',
+          consent.patientId,
+          'Blocked unauthorized consent entry.',
+          'warning'
+        );
+        return;
+      }
+
+      state.consents.unshift(consent);
+      state.lastError = null;
+      appendAudit(
+        state,
+        account,
+        'CONSENT_RECORDED',
+        'Consent',
+        consent.id,
+        `Recorded ${consent.noticeVersion} consent for "${consent.purpose}"${consent.guardianName ? ` (Guardian: ${consent.guardianName})` : ''}.`
+      );
+    },
+
+    withdrawConsent(
+      state,
+      action: PayloadAction<{ id: string; reason: string; actor: ActorMeta }>
+    ) {
+      const { id, reason, actor } = action.payload;
+      const account = resolveAuthoritativeActor(state, actor);
+      if (!account) return;
+
+      const consent = state.consents.find((c) => c.id === id);
+      if (!consent) return;
+
+      const isClinicWriter = hasPermission(account.role, 'patients:write:clinic');
+      const isOwnPatient =
+        hasPermission(account.role, 'patients:read:own') &&
+        account.patientId === consent.patientId;
+
+      if (!isClinicWriter && !isOwnPatient) {
+        state.lastError = 'Not authorized to withdraw this consent.';
+        appendAudit(
+          state,
+          account,
+          'RBAC_DENIED',
+          'Consent',
+          id,
+          'Blocked unauthorized consent withdrawal.',
+          'warning'
+        );
+        return;
+      }
+
+      if (!reason.trim()) {
+        state.lastError = 'Please provide a reason for withdrawing consent.';
+        return;
+      }
+
+      consent.status = 'Withdrawn';
+      consent.withdrawnAt = new Date().toISOString();
+      consent.withdrawReason = reason.trim();
+      state.lastError = null;
+
+      appendAudit(
+        state,
+        account,
+        'CONSENT_WITHDRAWN',
+        'Consent',
+        consent.id,
+        `Withdrew consent "${consent.purpose}". Reason: ${consent.withdrawReason}.`,
+        'warning'
+      );
+    },
+
+    submitDataRightsRequest(
+      state,
+      action: PayloadAction<{ request: DataRightsRequest; actor: ActorMeta }>
+    ) {
+      const { request, actor } = action.payload;
+      const account = resolveAuthoritativeActor(state, actor);
+      if (!account) return;
+
+      const isClinicWriter = hasPermission(account.role, 'patients:write:clinic');
+      const isOwnPatient =
+        hasPermission(account.role, 'patients:read:own') &&
+        account.patientId === request.patientId;
+
+      if (!isClinicWriter && !isOwnPatient) {
+        state.lastError = 'Not authorized to submit data rights request for this patient.';
+        appendAudit(
+          state,
+          account,
+          'RBAC_DENIED',
+          'DataRightsRequest',
+          request.patientId,
+          'Blocked unauthorized data rights request.',
+          'warning'
+        );
+        return;
+      }
+
+      state.dataRightsRequests.unshift(request);
+      state.lastError = null;
+      if (account.role === 'patient') {
+        const patName = state.patients.find((p) => p.id === request.patientId)?.fullName ?? account.name;
+        state.notifications.unshift({
+          id: generateId('NTF'),
+          recipientRole: 'admin',
+          title: `Data ${request.type} Request · ${patName}`,
+          message: `${patName} submitted a ${request.type.toLowerCase()} request for admin review.`,
+          type: 'system',
+          createdAt: new Date().toISOString(),
+          read: false,
+          readByUserIds: [],
+          simulated: true,
+        });
+      }
+      appendAudit(
+        state,
+        account,
+        'DATA_RIGHTS_REQUESTED',
+        'DataRightsRequest',
+        request.id,
+        `Submitted ${request.type} request: ${request.details}`
+      );
+    },
+
+    reviewDataRightsRequest(
+      state,
+      action: PayloadAction<{
+        id: string;
+        status: DataRightsRequest['status'];
+        reviewNote: string;
+        actor: ActorMeta;
+      }>
+    ) {
+      const { id, status, reviewNote, actor } = action.payload;
+      const auth = authorize(
+        state,
+        actor,
+        'staff:write:clinic',
+        'DataRightsRequest',
+        id,
+        'Only clinic admin can review patient data rights requests.'
+      );
+      if (!auth) return;
+
+      const req = state.dataRightsRequests.find((r) => r.id === id);
+      if (!req) return;
+
+      // Never perform a silent hard delete; record admin decision respecting clinical retention rules.
+      req.status = status;
+      req.reviewedBy = auth.name;
+      req.reviewedAt = new Date().toISOString();
+      req.reviewNote = reviewNote.trim() || undefined;
+
+      appendAudit(
+        state,
+        auth,
+        'DATA_RIGHTS_REVIEWED',
+        'DataRightsRequest',
+        req.id,
+        `Set ${req.type} request status to ${status} (no hard delete performed).${req.reviewNote ? ` Note: ${req.reviewNote}` : ''}`,
+        req.type === 'Deletion' ? 'warning' : 'info'
+      );
+    },
+
     updateSettings(
       state,
       action: PayloadAction<{ patch: Partial<ClinicSettings>; actor: ActorMeta }>
@@ -1193,9 +2036,16 @@ export const {
   addPatientDocument,
   addAppointment,
   updateAppointmentStatus,
+  rescheduleAppointment,
+  cancelAppointmentWithReason,
+  checkInAppointment,
+  addWalkInToQueue,
+  callNextPatient,
   updateQueueStatus,
   addConsultation,
   createPrescription,
+  savePrescriptionTemplate,
+  deletePrescriptionTemplate,
   revisePrescription,
   logDoseConfirmation,
   markRefillReviewed,
@@ -1209,6 +2059,13 @@ export const {
   sendPatientReminderPreview,
   sendSimulatedNotification,
   toggleStaffActive,
+  addStaffMember,
+  updateStaffMember,
+  resetStaffPassword,
+  recordConsent,
+  withdrawConsent,
+  submitDataRightsRequest,
+  reviewDataRightsRequest,
   updateSettings,
   recordAuditEvent,
   resetDemoData,

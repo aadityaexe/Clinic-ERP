@@ -8,6 +8,7 @@ import {
   CalendarDays,
   Check,
   Clock,
+  Download,
   Edit3,
   Eye,
   FileText,
@@ -17,6 +18,7 @@ import {
   Plus,
   Printer,
   Receipt,
+  ShieldCheck,
   X,
 } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
@@ -25,7 +27,9 @@ import {
   logDoseConfirmation,
   recordPayment,
   sendPatientReminderPreview,
+  submitDataRightsRequest,
   updatePatient,
+  withdrawConsent,
 } from '@/features/clinic/clinicSlice';
 import { usePermission } from '@/permissions/usePermission';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -64,6 +68,8 @@ export const PatientPortalPage: React.FC = () => {
     medicationSchedules,
     invoices,
     followUps,
+    consents,
+    dataRightsRequests,
     staff,
     settings,
   } = useAppSelector((s) => s.clinic);
@@ -77,10 +83,16 @@ export const PatientPortalPage: React.FC = () => {
   const ownMeds = ownPatientId ? medicationSchedules.filter((m) => m.patientId === ownPatientId) : [];
   const ownInvoices = ownPatientId ? invoices.filter((i) => i.patientId === ownPatientId) : [];
   const ownFollowUps = ownPatientId ? followUps.filter((f) => f.patientId === ownPatientId) : [];
+  const ownConsents = ownPatientId ? consents.filter((c) => c.patientId === ownPatientId) : [];
+  const ownRights = ownPatientId ? dataRightsRequests.filter((r) => r.patientId === ownPatientId) : [];
   const doctors = staff.filter((u) => u.role === 'doctor');
 
   const [requestOpen, setRequestOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [rightsType, setRightsType] = useState<'Correction' | 'Deletion'>('Correction');
+  const [rightsDetails, setRightsDetails] = useState('');
+  const [withdrawReason, setWithdrawReason] = useState('');
   const [detailDoc, setDetailDoc] = useState<PatientDocument | null>(null);
   const [detailMed, setDetailMed] = useState<MedicationSchedule | null>(null);
   const [printRx, setPrintRx] = useState<Prescription | null>(null);
@@ -360,6 +372,13 @@ export const PatientPortalPage: React.FC = () => {
         description={headerMeta[activeSection].description}
         actions={
           <>
+            <Button
+              variant="ghost"
+              leftIcon={<ShieldCheck className="h-4 w-4" />}
+              onClick={() => setPrivacyOpen(true)}
+            >
+              Privacy & Data
+            </Button>
             <Button
               variant="outline"
               leftIcon={<Edit3 className="h-4 w-4" />}
@@ -1172,6 +1191,151 @@ export const PatientPortalPage: React.FC = () => {
             </div>
           </div>
         )}
+      </Modal>
+      {/* Privacy, Consent & Data Rights Modal */}
+      <Modal
+        open={privacyOpen}
+        onClose={() => setPrivacyOpen(false)}
+        title="Privacy, Consent & My Data"
+        description="Export your records, review or withdraw consent, or submit a correction/deletion request."
+        size="lg"
+        footer={<Button variant="ghost" onClick={() => setPrivacyOpen(false)}>Close</Button>}
+      >
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-bg-primary p-3.5 border border-border-subtle">
+            <div className="text-xs">
+              <div className="font-semibold text-ink-950">Download My Data (JSON)</div>
+              <div className="text-text-muted">Includes profile, visits, prescriptions, medications, invoices, and consent history.</div>
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              leftIcon={<Download className="h-3.5 w-3.5" />}
+              onClick={() => {
+                if (!patient) return;
+                const payload = {
+                  exportedAt: new Date().toISOString(),
+                  patient,
+                  appointments: ownAppointments,
+                  prescriptions: ownRx,
+                  medicationSchedules: ownMeds,
+                  invoices: ownInvoices,
+                  followUps: ownFollowUps,
+                  consents: ownConsents,
+                  dataRightsRequests: ownRights,
+                };
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `${patient.patientCode}-my-data.json`;
+                link.click();
+                URL.revokeObjectURL(url);
+              }}
+            >
+              Export JSON
+            </Button>
+          </div>
+
+          <div className="space-y-2">
+            <div className="text-xs font-semibold uppercase tracking-wider text-text-muted">Consent History</div>
+            {ownConsents.length === 0 ? (
+              <p className="text-xs text-text-muted">No consent records found.</p>
+            ) : (
+              ownConsents.map((c) => (
+                <div key={c.id} className="rounded-xl border border-border-subtle p-3 space-y-2 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-ink-950">{c.purpose}</span>
+                    <Badge tone={c.status === 'Active' ? 'mint' : 'danger'}>{c.status}</Badge>
+                  </div>
+                  <div className="text-text-muted">Notice {c.noticeVersion} · {formatDate(c.grantedAt)}</div>
+                  {c.status === 'Active' && (
+                    <div className="flex flex-wrap items-end gap-2">
+                      <div className="flex-1 min-w-[180px]">
+                        <Input
+                          label="Reason to withdraw"
+                          placeholder="Optional reason"
+                          value={withdrawReason}
+                          onChange={(e) => setWithdrawReason(e.target.value)}
+                        />
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        onClick={() => {
+                          if (!withdrawReason.trim()) return;
+                          dispatch(withdrawConsent({ id: c.id, reason: withdrawReason.trim(), actor }));
+                          setWithdrawReason('');
+                        }}
+                      >
+                        Withdraw
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!ownPatientId || !rightsDetails.trim()) return;
+              dispatch(
+                submitDataRightsRequest({
+                  actor,
+                  request: {
+                    id: generateId('DRR').toLowerCase(),
+                    patientId: ownPatientId,
+                    type: rightsType,
+                    status: 'Pending',
+                    details: rightsDetails.trim(),
+                    requestedAt: new Date().toISOString(),
+                  },
+                })
+              );
+              setRightsDetails('');
+            }}
+            className="space-y-2.5 border-t border-border-subtle pt-3"
+          >
+            <div className="text-xs font-semibold uppercase tracking-wider text-text-muted">
+              Correction / Deletion Request (admin reviewed)
+            </div>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+              <Select
+                label="Type"
+                value={rightsType}
+                options={[
+                  { value: 'Correction', label: 'Correction' },
+                  { value: 'Deletion', label: 'Deletion' },
+                ]}
+                onChange={(e) => setRightsType(e.target.value as 'Correction' | 'Deletion')}
+              />
+              <div className="sm:col-span-2">
+                <Input
+                  label="Details"
+                  placeholder="Describe the change or deletion request"
+                  value={rightsDetails}
+                  onChange={(e) => setRightsDetails(e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="flex justify-end">
+              <Button type="submit" size="sm" variant="primary">Submit Request</Button>
+            </div>
+          </form>
+
+          {ownRights.length > 0 && (
+            <div className="space-y-1.5 text-xs">
+              {ownRights.map((r) => (
+                <div key={r.id} className="flex items-center justify-between rounded-lg bg-bg-primary px-3 py-2">
+                  <span><strong>{r.type}:</strong> {r.details}</span>
+                  <Badge tone="neutral">{r.status}</Badge>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </Modal>
     </div>
   );

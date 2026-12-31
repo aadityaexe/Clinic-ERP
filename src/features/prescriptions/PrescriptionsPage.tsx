@@ -1,22 +1,27 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { addDays, format } from 'date-fns';
-import { Edit3, FileText, History, Plus, Printer } from 'lucide-react';
+import { AlertTriangle, BookmarkPlus, Edit3, FileText, History, Plus, Printer, RotateCw, Trash2 } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import {
   createPrescription,
+  deletePrescriptionTemplate,
   revisePrescription,
+  savePrescriptionTemplate,
 } from '@/features/clinic/clinicSlice';
 import { MEDICINE_CATALOG } from '@/data/seedData';
 import { usePermission } from '@/permissions/usePermission';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { Badge, Button, Card, Input, Modal, Select, Textarea } from '@/components/common';
+import { Badge, Button, Card, Input, Modal, SearchableSelect, Select, Textarea } from '@/components/common';
 import { formatDate, formatDateTime, generateId } from '@/utils/formatters';
+import { findAllergyMatches } from '@/utils/allergyMatch';
 import { calculatePrescribedQuantity, type DosingPattern } from '@/utils/medicationMath';
-import type { Prescription, PrescriptionItem } from '@/types/domain';
+import type { Prescription, PrescriptionItem, PrescriptionTemplate } from '@/types/domain';
 
 export const PrescriptionsPage: React.FC = () => {
-  const { prescriptions, patients, staff, settings } = useAppSelector((s) => s.clinic);
+  const { prescriptions, prescriptionTemplates, patients, staff, settings } = useAppSelector(
+    (s) => s.clinic
+  );
   const { actor, can } = usePermission();
   const dispatch = useAppDispatch();
 
@@ -60,8 +65,75 @@ export const PrescriptionsPage: React.FC = () => {
   const [route, setRoute] = useState<PrescriptionItem['route']>('Oral');
   const [itemInstructions, setItemInstructions] = useState('');
   const [draftItems, setDraftItems] = useState<PrescriptionItem[]>([]);
+  const [allergyOverrideReason, setAllergyOverrideReason] = useState('');
+  const [templateName, setTemplateName] = useState('');
+  const [templateNotice, setTemplateNotice] = useState<string | null>(null);
 
   const selectedMed = MEDICINE_CATALOG.find((m) => m.id === medicineId);
+  const selectedPatient = patients.find((p) => p.id === patientId);
+  const allergyMatches = findAllergyMatches(selectedPatient?.allergies ?? [], draftItems);
+
+  const loadTemplateIntoDraft = (tpl: PrescriptionTemplate) => {
+    const today = format(new Date(), 'yyyy-MM-dd');
+    setDiagnosisSummary(tpl.diagnosisSummary);
+    setSpecialInstructions(tpl.specialInstructions ?? '');
+    setDraftItems(
+      tpl.items.map((it) => ({
+        ...it,
+        id: generateId('rxi'),
+        startDate: today,
+        endDate: format(addDays(new Date(), it.durationDays), 'yyyy-MM-dd'),
+      }))
+    );
+    setAllergyOverrideReason('');
+    setTemplateNotice(`Loaded template "${tpl.name}" as an editable draft.`);
+    setTimeout(() => setTemplateNotice(null), 4000);
+  };
+
+  const handleRepeatRxAsDraft = (rx: Prescription) => {
+    const today = format(new Date(), 'yyyy-MM-dd');
+    setPatientId(rx.patientId);
+    setDiagnosisSummary(rx.diagnosisSummary);
+    setSpecialInstructions(rx.specialInstructions ?? '');
+    setDraftItems(
+      rx.items.map((it) => ({
+        ...it,
+        id: generateId('rxi'),
+        startDate: today,
+        endDate: format(addDays(new Date(), it.durationDays), 'yyyy-MM-dd'),
+      }))
+    );
+    setAllergyOverrideReason('');
+    setRxError(null);
+    setCreateOpen(true);
+    setTemplateNotice(`Loaded ${rx.rxNumber} as an editable draft — review before signing.`);
+    setTimeout(() => setTemplateNotice(null), 5000);
+  };
+
+  const handleSaveAsTemplate = () => {
+    if (!templateName.trim() || draftItems.length === 0) {
+      setRxError('Enter a template name and add at least one medicine line to save a template.');
+      return;
+    }
+    setRxError(null);
+    dispatch(
+      savePrescriptionTemplate({
+        actor,
+        template: {
+          id: generateId('tpl').toLowerCase(),
+          name: templateName.trim(),
+          diagnosisSummary: diagnosisSummary.trim() || templateName.trim(),
+          specialInstructions: specialInstructions.trim() || undefined,
+          createdBy: actor.name,
+          createdAt: new Date().toISOString(),
+          items: draftItems.map(({ id: _id, startDate: _s, endDate: _e, ...rest }) => rest),
+        },
+      })
+    );
+    setTemplateName('');
+    setTemplateNotice('Prescription template saved.');
+    setTimeout(() => setTemplateNotice(null), 4000);
+  };
 
   const handleAddDraftItem = () => {
     if (!selectedMed) return;
@@ -109,7 +181,12 @@ export const PrescriptionsPage: React.FC = () => {
       setRxError('Add at least one medicine line before signing.');
       return;
     }
+    if (allergyMatches.length > 0 && !allergyOverrideReason.trim()) {
+      setRxError('Allergy warning detected (basic text match). Enter an override reason to proceed.');
+      return;
+    }
     setRxError(null);
+    const nowIso = new Date().toISOString();
     dispatch(
       createPrescription({
         actor,
@@ -119,9 +196,20 @@ export const PrescriptionsPage: React.FC = () => {
           patientId,
           doctorId: actor.id,
           consultationId: pinnedConsultationId,
-          issuedAt: new Date().toISOString(),
+          issuedAt: nowIso,
           diagnosisSummary: diagnosisSummary.trim(),
           items: draftItems,
+          allergyOverrides:
+            allergyMatches.length > 0
+              ? allergyMatches.map((m) => ({
+                  allergen: m.allergen,
+                  medicineName: m.medicineName,
+                  genericName: m.genericName,
+                  reason: allergyOverrideReason.trim(),
+                  overriddenBy: actor.name,
+                  overriddenAt: nowIso,
+                }))
+              : undefined,
           specialInstructions: specialInstructions.trim() || undefined,
           followUpDate: format(addDays(new Date(), 7), 'yyyy-MM-dd'),
           version: 1,
@@ -129,7 +217,7 @@ export const PrescriptionsPage: React.FC = () => {
           revisions: [
             {
               version: 1,
-              editedAt: new Date().toISOString(),
+              editedAt: nowIso,
               editedBy: actor.name,
               reason: 'Initial signed prescription',
               snapshotNote: `${draftItems.length} medicine(s) prescribed.`,
@@ -141,6 +229,7 @@ export const PrescriptionsPage: React.FC = () => {
     setDraftItems([]);
     setDiagnosisSummary('');
     setSpecialInstructions('');
+    setAllergyOverrideReason('');
     setCreateOpen(false);
   };
 
@@ -222,20 +311,44 @@ export const PrescriptionsPage: React.FC = () => {
                     Print View
                   </Button>
                   {can('prescriptions:write:clinic') && (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      leftIcon={<Edit3 className="h-3.5 w-3.5" />}
-                      onClick={() => {
-                        setReviseTarget(rx);
-                        setReviseInstructions(rx.specialInstructions ?? '');
-                      }}
-                    >
-                      Revise
-                    </Button>
+                    <>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        leftIcon={<RotateCw className="h-3.5 w-3.5" />}
+                        onClick={() => handleRepeatRxAsDraft(rx)}
+                      >
+                        Repeat as Draft
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        leftIcon={<Edit3 className="h-3.5 w-3.5" />}
+                        onClick={() => {
+                          setReviseTarget(rx);
+                          setReviseInstructions(rx.specialInstructions ?? '');
+                        }}
+                      >
+                        Revise
+                      </Button>
+                    </>
                   )}
                 </div>
               </div>
+
+              {rx.allergyOverrides && rx.allergyOverrides.length > 0 && (
+                <div className="rounded-xl border border-status-warning/30 bg-status-warning-bg/50 px-3.5 py-2 text-xs text-ink-950 space-y-1">
+                  <div className="flex items-center gap-1.5 font-semibold text-status-warning">
+                    <AlertTriangle className="h-3.5 w-3.5" />
+                    Allergy Warning Override Recorded (basic text match)
+                  </div>
+                  {rx.allergyOverrides.map((ov, idx) => (
+                    <div key={`${ov.allergen}-${idx}`}>
+                      <strong>{ov.medicineName}</strong> matched <em>{ov.allergen}</em> — Reason: {ov.reason} ({ov.overriddenBy})
+                    </div>
+                  ))}
+                </div>
+              )}
 
               <div className="divide-y divide-border-subtle rounded-2xl border border-border-subtle bg-bg-primary/50 px-4">
                 {rx.items.map((item) => (
@@ -312,12 +425,58 @@ export const PrescriptionsPage: React.FC = () => {
               {rxError}
             </div>
           )}
+          {templateNotice && (
+            <div role="status" className="rounded-xl bg-mint-50 border border-mint-200 px-3 py-2 text-xs font-medium text-mint-700">
+              {templateNotice}
+            </div>
+          )}
+
+          {/* Saved Prescription Templates */}
+          {prescriptionTemplates.length > 0 && (
+            <div className="rounded-2xl border border-border-subtle bg-bg-primary/50 p-3 space-y-2">
+              <div className="text-caption font-semibold uppercase tracking-wider text-text-muted">
+                Saved Templates (opens as editable draft)
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {prescriptionTemplates.map((tpl) => (
+                  <div
+                    key={tpl.id}
+                    className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-white px-2.5 py-1 text-xs"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => loadTemplateIntoDraft(tpl)}
+                      className="font-medium text-ink-950 hover:text-mint-700 cursor-pointer"
+                    >
+                      {tpl.name}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => dispatch(deletePrescriptionTemplate({ id: tpl.id, actor }))}
+                      className="text-text-muted hover:text-status-danger cursor-pointer"
+                      aria-label={`Delete template ${tpl.name}`}
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Select
+            <SearchableSelect
               label="Patient"
               value={patientId}
-              options={patients.map((p) => ({ value: p.id, label: `${p.fullName} (${p.patientCode})` }))}
-              onChange={(e) => setPatientId(e.target.value)}
+              searchPlaceholder="Search by patient name, ID, or phone…"
+              options={patients.map((p) => ({
+                value: p.id,
+                label: p.fullName,
+                sublabel: p.phone,
+                badge: p.patientCode,
+                keywords: `${p.phone} ${p.patientCode} ${p.email}`,
+              }))}
+              onChange={setPatientId}
             />
             <Input
               label="Diagnosis Summary"
@@ -327,20 +486,49 @@ export const PrescriptionsPage: React.FC = () => {
             />
           </div>
 
+          {selectedPatient && (selectedPatient.allergies.length > 0 || prescriptions.some((r) => r.patientId === selectedPatient.id)) && (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {selectedPatient.allergies.length > 0 && (
+                  <Badge tone="danger">Recorded Allergies: {selectedPatient.allergies.join(', ')}</Badge>
+                )}
+              </div>
+              {(() => {
+                const latestRx = prescriptions.find((r) => r.patientId === selectedPatient.id);
+                if (!latestRx) return null;
+                return (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    leftIcon={<RotateCw className="h-3 w-3" />}
+                    onClick={() => handleRepeatRxAsDraft(latestRx)}
+                  >
+                    Repeat Last Rx ({latestRx.rxNumber})
+                  </Button>
+                );
+              })()}
+            </div>
+          )}
+
           <div className="rounded-2xl border border-border-subtle bg-bg-primary/60 p-4 space-y-3">
             <div className="text-xs font-semibold uppercase tracking-wider text-text-muted">
               Add Medicine Line
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
               <div className="sm:col-span-2">
-                <Select
+                <SearchableSelect
                   label="Medicine"
                   value={medicineId}
+                  searchPlaceholder="Search brand or generic name…"
                   options={MEDICINE_CATALOG.map((m) => ({
                     value: m.id,
                     label: `${m.brandName} (${m.strength})`,
+                    sublabel: m.genericName,
+                    badge: m.category,
+                    keywords: `${m.genericName} ${m.strength} ${m.category}`,
                   }))}
-                  onChange={(e) => setMedicineId(e.target.value)}
+                  onChange={setMedicineId}
                 />
               </div>
               <Select
@@ -415,6 +603,55 @@ export const PrescriptionsPage: React.FC = () => {
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+
+          {allergyMatches.length > 0 && (
+            <div role="alert" className="rounded-2xl border border-status-danger/35 bg-status-danger-bg/60 p-4 space-y-2.5">
+              <div className="flex items-start gap-2 text-xs text-status-danger">
+                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                <div>
+                  <div className="font-bold">Allergy Warning — Basic Text Match Only</div>
+                  <p className="text-ink-900 mt-0.5">
+                    This is a <strong>basic text match</strong> against recorded allergies, <strong>not a full drug-safety or cross-reactivity check</strong>.
+                  </p>
+                  <ul className="mt-1 list-disc list-inside text-ink-900">
+                    {allergyMatches.map((m, idx) => (
+                      <li key={`${m.allergen}-${idx}`}>
+                        <strong>{m.medicineName}</strong> ({m.genericName}) matches recorded allergy <strong>"{m.allergen}"</strong> ({m.matchedField})
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+              <Input
+                label="Clinical Override Reason (required to sign)"
+                placeholder="e.g. Patient tolerated previously under supervision / confirmed no true allergy"
+                value={allergyOverrideReason}
+                onChange={(e) => setAllergyOverrideReason(e.target.value)}
+              />
+            </div>
+          )}
+
+          {draftItems.length > 0 && (
+            <div className="flex flex-wrap items-end gap-2 rounded-2xl border border-border-subtle bg-bg-primary/40 p-3">
+              <div className="flex-1 min-w-[200px]">
+                <Input
+                  label="Save draft as template (optional)"
+                  placeholder="e.g. Adult URI Standard"
+                  value={templateName}
+                  onChange={(e) => setTemplateName(e.target.value)}
+                />
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                leftIcon={<BookmarkPlus className="h-3.5 w-3.5" />}
+                onClick={handleSaveAsTemplate}
+              >
+                Save Template
+              </Button>
             </div>
           )}
 

@@ -1,11 +1,16 @@
 import React, { useMemo, useState } from 'react';
-import { CalendarDays, Plus, CheckCircle2 } from 'lucide-react';
+import { CalendarDays, Plus, CheckCircle2, CalendarClock } from 'lucide-react';
 import { format } from 'date-fns';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
-import { addAppointment, updateAppointmentStatus } from '@/features/clinic/clinicSlice';
+import {
+  addAppointment,
+  cancelAppointmentWithReason,
+  rescheduleAppointment,
+  updateAppointmentStatus,
+} from '@/features/clinic/clinicSlice';
 import { usePermission } from '@/permissions/usePermission';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { Badge, Button, Card, Input, Modal, Select, Tabs } from '@/components/common';
+import { Badge, Button, Card, Input, Modal, SearchableSelect, Select, Tabs } from '@/components/common';
 import { formatDate, generateId } from '@/utils/formatters';
 import type { Appointment, AppointmentStatus } from '@/types/domain';
 
@@ -17,6 +22,12 @@ export const AppointmentsPage: React.FC = () => {
   const doctors = staff.filter((u) => u.role === 'doctor');
   const [view, setView] = useState('all');
   const [modalOpen, setModalOpen] = useState(false);
+  const [rescheduleTarget, setRescheduleTarget] = useState<Appointment | null>(null);
+  const [rescheduleForm, setRescheduleForm] = useState({ date: '', timeSlot: '', reason: '' });
+  const [rescheduleError, setRescheduleError] = useState<string | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<Appointment | null>(null);
+  const [cancelReason, setCancelReason] = useState('');
+  const [cancelError, setCancelError] = useState<string | null>(null);
 
   const [formError, setFormError] = useState<string | null>(null);
   const [form, setForm] = useState({
@@ -138,6 +149,17 @@ export const AppointmentsPage: React.FC = () => {
                   <p className="mt-1 text-xs text-text-secondary">
                     {formatDate(apt.date)} · {doc?.name ?? 'Doctor'} · {apt.reason}
                   </p>
+                  {apt.rescheduledFrom && (
+                    <p className="mt-0.5 text-caption text-text-muted">
+                      Rescheduled from {formatDate(apt.rescheduledFrom.date)} {apt.rescheduledFrom.timeSlot}
+                      {apt.rescheduleReason ? ` — ${apt.rescheduleReason}` : ''}
+                    </p>
+                  )}
+                  {apt.cancelReason && (
+                    <p className="mt-0.5 text-caption text-status-danger">
+                      Cancel reason: {apt.cancelReason}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -157,17 +179,44 @@ export const AppointmentsPage: React.FC = () => {
                       </Button>
                       <Button
                         size="sm"
+                        variant="outline"
+                        leftIcon={<CalendarClock className="h-3.5 w-3.5" />}
+                        onClick={() => {
+                          setRescheduleTarget(apt);
+                          setRescheduleForm({ date: apt.date, timeSlot: apt.timeSlot, reason: '' });
+                          setRescheduleError(null);
+                        }}
+                      >
+                        Reschedule
+                      </Button>
+                      <Button
+                        size="sm"
                         variant="ghost"
-                        onClick={() =>
-                          dispatch(updateAppointmentStatus({ id: apt.id, status: 'Cancelled', actor }))
-                        }
+                        onClick={() => {
+                          setCancelTarget(apt);
+                          setCancelReason('');
+                          setCancelError(null);
+                        }}
                       >
                         Cancel
                       </Button>
                     </>
                   )}
                   {apt.status === 'Checked In' && (
-                    <Badge tone="info">Queued</Badge>
+                    <>
+                      <Badge tone="info">Queued</Badge>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => {
+                          setCancelTarget(apt);
+                          setCancelReason('');
+                          setCancelError(null);
+                        }}
+                      >
+                        Cancel
+                      </Button>
+                    </>
                   )}
                 </div>
               )}
@@ -198,11 +247,18 @@ export const AppointmentsPage: React.FC = () => {
               {formError}
             </div>
           )}
-          <Select
+          <SearchableSelect
             label="Patient"
             value={form.patientId}
-            options={patients.map((p) => ({ value: p.id, label: `${p.fullName} (${p.patientCode})` }))}
-            onChange={(e) => setForm({ ...form, patientId: e.target.value })}
+            searchPlaceholder="Search by patient name, ID, or phone…"
+            options={patients.map((p) => ({
+              value: p.id,
+              label: p.fullName,
+              sublabel: p.phone,
+              badge: p.patientCode,
+              keywords: `${p.phone} ${p.patientCode} ${p.email}`,
+            }))}
+            onChange={(val) => setForm({ ...form, patientId: val })}
           />
           <Select
             label="Doctor"
@@ -236,6 +292,120 @@ export const AppointmentsPage: React.FC = () => {
             placeholder="Brief complaint or purpose"
             value={form.reason}
             onChange={(e) => setForm({ ...form, reason: e.target.value })}
+          />
+        </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(rescheduleTarget)}
+        onClose={() => setRescheduleTarget(null)}
+        title="Reschedule Appointment"
+        description="Checks for slot conflicts and records the reschedule reason in the audit log."
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setRescheduleTarget(null)}>Cancel</Button>
+            <Button type="submit" form="reschedule-form" variant="primary">Confirm Reschedule</Button>
+          </>
+        }
+      >
+        <form
+          id="reschedule-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!rescheduleTarget) return;
+            if (!rescheduleForm.date || !rescheduleForm.timeSlot) {
+              setRescheduleError('Select a new date and time slot.');
+              return;
+            }
+            if (!rescheduleForm.reason.trim()) {
+              setRescheduleError('A reason is required to reschedule.');
+              return;
+            }
+            setRescheduleError(null);
+            dispatch(
+              rescheduleAppointment({
+                id: rescheduleTarget.id,
+                date: rescheduleForm.date,
+                timeSlot: rescheduleForm.timeSlot,
+                reason: rescheduleForm.reason.trim(),
+                actor,
+              })
+            );
+            setRescheduleTarget(null);
+          }}
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+        >
+          {rescheduleError && (
+            <div role="alert" className="sm:col-span-2 rounded-xl bg-status-danger-bg px-3 py-2 text-xs font-medium text-status-danger">
+              {rescheduleError}
+            </div>
+          )}
+          <Input
+            label="New Date"
+            type="date"
+            value={rescheduleForm.date}
+            onChange={(e) => setRescheduleForm({ ...rescheduleForm, date: e.target.value })}
+          />
+          <Input
+            label="New Time Slot"
+            type="time"
+            value={rescheduleForm.timeSlot}
+            onChange={(e) => setRescheduleForm({ ...rescheduleForm, timeSlot: e.target.value })}
+          />
+          <div className="sm:col-span-2">
+            <Input
+              label="Reason for Reschedule (required)"
+              placeholder="e.g. Patient requested afternoon slot"
+              value={rescheduleForm.reason}
+              onChange={(e) => setRescheduleForm({ ...rescheduleForm, reason: e.target.value })}
+            />
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(cancelTarget)}
+        onClose={() => setCancelTarget(null)}
+        title="Cancel Appointment"
+        description="Cancels the appointment (and any open queue token) and logs the reason."
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setCancelTarget(null)}>Keep Appointment</Button>
+            <Button type="submit" form="cancel-apt-form" variant="danger">Confirm Cancellation</Button>
+          </>
+        }
+      >
+        <form
+          id="cancel-apt-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!cancelTarget) return;
+            if (!cancelReason.trim()) {
+              setCancelError('A cancellation reason is required.');
+              return;
+            }
+            setCancelError(null);
+            dispatch(
+              cancelAppointmentWithReason({
+                id: cancelTarget.id,
+                reason: cancelReason.trim(),
+                actor,
+              })
+            );
+            setCancelTarget(null);
+          }}
+          className="space-y-4"
+        >
+          {cancelError && (
+            <div role="alert" className="rounded-xl bg-status-danger-bg px-3 py-2 text-xs font-medium text-status-danger">
+              {cancelError}
+            </div>
+          )}
+          <Input
+            label="Reason for Cancellation (required)"
+            placeholder="e.g. Patient unable to travel today"
+            value={cancelReason}
+            onChange={(e) => setCancelReason(e.target.value)}
           />
         </form>
       </Modal>

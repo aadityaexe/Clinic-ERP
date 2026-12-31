@@ -47,8 +47,29 @@ export const SettingsPage: React.FC = () => {
             <Input
               label="Default Consultation Fee (₹)"
               type="number"
+              min={0}
               value={form.consultationFee}
-              onChange={(e) => setForm({ ...form, consultationFee: Number(e.target.value) || 0 })}
+              onChange={(e) => setForm({ ...form, consultationFee: Math.max(0, Number(e.target.value) || 0) })}
+            />
+            <Input
+              label="GST Number (optional)"
+              placeholder="e.g. 29AABCN1234F1Z5"
+              value={form.gstNumber}
+              onChange={(e) => setForm({ ...form, gstNumber: e.target.value.toUpperCase() })}
+            />
+            <Input
+              label="Default Tax % (GST)"
+              type="number"
+              min={0}
+              max={28}
+              step="0.5"
+              value={form.defaultTaxPercent}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  defaultTaxPercent: Math.min(28, Math.max(0, Number(e.target.value) || 0)),
+                })
+              }
             />
           </div>
 

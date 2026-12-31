@@ -14,6 +14,7 @@ export interface UserAccount {
   patientId?: string;
   active: boolean;
   lastLoginAt: string;
+  passwordResetAt?: string;
 }
 
 export interface PatientDocument {
@@ -65,19 +66,51 @@ export interface Appointment {
   status: AppointmentStatus;
   tokenNumber?: number;
   notes?: string;
+  rescheduledFrom?: { date: string; timeSlot: string };
+  rescheduleReason?: string;
+  cancelReason?: string;
   createdAt: string;
+}
+
+export type QueueStatus =
+  | 'Waiting'
+  | 'Called'
+  | 'In Consultation'
+  | 'Completed'
+  | 'Skipped'
+  | 'No Show'
+  | 'Cancelled';
+
+export type QueuePriority = 'Normal' | 'Urgent' | 'Emergency' | 'Senior';
+
+export interface QueueStatusHistoryItem {
+  from: QueueStatus | null;
+  to: QueueStatus;
+  at: string;
+  by: string;
+  role: UserRole;
+  reason?: string;
 }
 
 export interface QueueEntry {
   id: string;
-  appointmentId: string;
+  /** Optional — Walk-in queue entries MUST NOT create fake appointment records. */
+  appointmentId?: string;
+  visitType?: 'Appointment' | 'Walk-in';
+  visitReason?: string;
   patientId: string;
   doctorId: string;
   sessionDate?: string; // YYYY-MM-DD clinic session isolation
   tokenNumber: number;
-  status: 'Waiting' | 'Called' | 'In Consultation' | 'Completed' | 'Cancelled';
+  status: QueueStatus;
   checkInTime: string;
-  priority: 'Normal' | 'Urgent' | 'Senior';
+  checkedInAt?: string;
+  calledAt?: string;
+  consultationStartedAt?: string;
+  completedAt?: string;
+  statusReason?: string;
+  priority: QueuePriority;
+  statusHistory?: QueueStatusHistoryItem[];
 }
 
 export interface Vitals {
@@ -147,6 +180,51 @@ export interface MedicineCatalogItem {
   unit: string;
 }
 
+export interface AllergyOverride {
+  allergen: string;
+  medicineName: string;
+  genericName: string;
+  reason: string;
+  overriddenBy: string;
+  overriddenAt: string;
+}
+
+export interface PrescriptionTemplate {
+  id: string;
+  name: string;
+  diagnosisSummary: string;
+  specialInstructions?: string;
+  items: Omit<PrescriptionItem, 'id' | 'startDate' | 'endDate'>[];
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface ConsentRecord {
+  id: string;
+  patientId: string;
+  purpose: string;
+  noticeVersion: string;
+  grantedAt: string;
+  grantedBy: string;
+  guardianName?: string;
+  guardianRelation?: string;
+  status: 'Active' | 'Withdrawn';
+  withdrawnAt?: string;
+  withdrawReason?: string;
+}
+
+export interface DataRightsRequest {
+  id: string;
+  patientId: string;
+  type: 'Export' | 'Correction' | 'Deletion';
+  status: 'Pending' | 'In Review' | 'Approved' | 'Rejected' | 'Fulfilled';
+  details: string;
+  requestedAt: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  reviewNote?: string;
+}
+
 export interface Prescription {
   id: string;
   rxNumber: string;
@@ -156,6 +234,7 @@ export interface Prescription {
   issuedAt: string;
   diagnosisSummary: string;
   items: PrescriptionItem[];
+  allergyOverrides?: AllergyOverride[];
   specialInstructions?: string;
   followUpDate?: string;
   version: number;

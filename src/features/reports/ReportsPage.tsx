@@ -12,7 +12,7 @@ import {
 } from 'recharts';
 import { Download } from 'lucide-react';
 import { useAppSelector } from '@/app/hooks';
-import { REVENUE_CHART_DATA } from '@/data/seedData';
+import { buildDailyCollectionSeries } from '@/features/clinic/selectors';
 import { getInvoiceLedgerSummary } from '@/utils/invoiceMath';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Badge, Button, Card, MetricCard } from '@/components/common';
@@ -28,7 +28,9 @@ export const ReportsPage: React.FC = () => {
   const { patients, invoices, prescriptions, consultations } = useAppSelector(
     (s) => s.clinic
   );
-  const [chartMetric, setChartMetric] = useState<'patients' | 'revenue'>('patients');
+  const [chartMetric, setChartMetric] = useState<'netCollected' | 'paymentCount'>('netCollected');
+
+  const dailyCollections = useMemo(() => buildDailyCollectionSeries(invoices), [invoices]);
 
   const ledgerTotals = useMemo(() => {
     return invoices.reduce(
@@ -64,15 +66,24 @@ export const ReportsPage: React.FC = () => {
 
   const handleExportCsv = () => {
     const rows = [
-      ['Day', 'Patients', 'Revenue (INR)'],
-      ...REVENUE_CHART_DATA.map((d) => [d.day, d.patients, d.revenue]),
+      ['Date', 'Payments', 'UPI (INR)', 'Cash (INR)', 'Card (INR)', 'Gross Collected (INR)', 'Refunded (INR)', 'Net Collected (INR)'],
+      ...dailyCollections.map((d) => [
+        d.date,
+        d.paymentCount,
+        d.upi,
+        d.cash,
+        d.card,
+        d.grossCollected,
+        d.refunded,
+        d.netCollected,
+      ]),
     ];
     const csv = rows.map((r) => r.map(escapeCsvCell).join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'nexmool-clinic-report.csv';
+    link.download = 'nexmool-daily-collections.csv';
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -82,7 +93,7 @@ export const ReportsPage: React.FC = () => {
       <PageHeader
         eyebrow="Operational Intelligence"
         title="Reports & Analytics"
-        description="Live billing reconciliation, payment method breakdown, and illustrative 6-day clinic throughput."
+        description="Live billing reconciliation, real payment revenue trend, and daily collection report with CSV export."
         actions={
           <Button
             variant="outline"
@@ -90,7 +101,7 @@ export const ReportsPage: React.FC = () => {
             leftIcon={<Download className="h-3.5 w-3.5" />}
             onClick={handleExportCsv}
           >
-            Export CSV
+            Export Daily CSV
           </Button>
         }
       />
@@ -127,43 +138,43 @@ export const ReportsPage: React.FC = () => {
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="font-display text-base font-bold text-ink-950">
-                  {chartMetric === 'patients' ? 'Daily Patient Throughput' : 'Daily Revenue Trend'}
+                  {chartMetric === 'netCollected' ? 'Daily Net Revenue (Payments)' : 'Daily Payment Count'}
                 </h2>
-                <Badge tone="neutral">Illustrative 6-day series</Badge>
+                <Badge tone="mint">From live ledger</Badge>
               </div>
               <p className="text-xs text-text-secondary">
-                Outpatient activity across the last 6 working days
+                Aggregated directly from recorded invoice payments and refunds
               </p>
             </div>
             <div className="inline-flex rounded-full border border-border-subtle bg-bg-subtle p-0.5">
               <button
                 type="button"
-                onClick={() => setChartMetric('patients')}
+                onClick={() => setChartMetric('netCollected')}
                 className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
-                  chartMetric === 'patients' ? 'bg-ink-950 text-white' : 'text-text-secondary hover:text-ink-950'
-                }`}
-              >
-                Patients
-              </button>
-              <button
-                type="button"
-                onClick={() => setChartMetric('revenue')}
-                className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
-                  chartMetric === 'revenue' ? 'bg-ink-950 text-white' : 'text-text-secondary hover:text-ink-950'
+                  chartMetric === 'netCollected' ? 'bg-ink-950 text-white' : 'text-text-secondary hover:text-ink-950'
                 }`}
               >
                 Revenue
+              </button>
+              <button
+                type="button"
+                onClick={() => setChartMetric('paymentCount')}
+                className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                  chartMetric === 'paymentCount' ? 'bg-ink-950 text-white' : 'text-text-secondary hover:text-ink-950'
+                }`}
+              >
+                Payments
               </button>
             </div>
           </div>
 
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              {chartMetric === 'patients' ? (
-                <BarChart data={REVENUE_CHART_DATA} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+              {chartMetric === 'paymentCount' ? (
+                <BarChart data={dailyCollections} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(11,15,13,0.06)" vertical={false} />
-                  <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fill: '#556059', fontSize: 12 }} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fill: '#556059', fontSize: 12 }} />
+                  <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: '#556059', fontSize: 12 }} />
+                  <YAxis axisLine={false} tickLine={false} allowDecimals={false} tick={{ fill: '#556059', fontSize: 12 }} />
                   <Tooltip
                     cursor={{ fill: 'rgba(124, 227, 180, 0.14)', radius: 10 }}
                     content={({ active, payload, label }) => {
@@ -172,16 +183,16 @@ export const ReportsPage: React.FC = () => {
                         <div className="rounded-xl bg-ink-950 px-3 py-2 text-xs text-white shadow-lg">
                           <div className="font-semibold text-mint-300">{label}</div>
                           <div className="mt-0.5 font-display text-sm font-bold">
-                            {payload[0].value} visits
+                            {payload[0].value} payment(s)
                           </div>
                         </div>
                       );
                     }}
                   />
-                  <Bar dataKey="patients" fill="#0b0f0d" radius={[10, 10, 4, 4]} maxBarSize={44} />
+                  <Bar dataKey="paymentCount" fill="#0b0f0d" radius={[10, 10, 4, 4]} maxBarSize={44} />
                 </BarChart>
               ) : (
-                <AreaChart data={REVENUE_CHART_DATA} margin={{ top: 8, right: 8, left: -6, bottom: 0 }}>
+                <AreaChart data={dailyCollections} margin={{ top: 8, right: 8, left: -6, bottom: 0 }}>
                   <defs>
                     <linearGradient id="reportMintArea" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#46ce91" stopOpacity={0.35} />
@@ -189,7 +200,7 @@ export const ReportsPage: React.FC = () => {
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(11,15,13,0.06)" vertical={false} />
-                  <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fill: '#556059', fontSize: 12 }} />
+                  <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: '#556059', fontSize: 12 }} />
                   <YAxis axisLine={false} tickLine={false} tick={{ fill: '#556059', fontSize: 12 }} />
                   <Tooltip
                     content={({ active, payload, label }) => {
@@ -204,7 +215,7 @@ export const ReportsPage: React.FC = () => {
                       );
                     }}
                   />
-                  <Area type="monotone" dataKey="revenue" stroke="#0f734d" strokeWidth={2.5} fill="url(#reportMintArea)" />
+                  <Area type="monotone" dataKey="netCollected" stroke="#0f734d" strokeWidth={2.5} fill="url(#reportMintArea)" />
                 </AreaChart>
               )}
             </ResponsiveContainer>
@@ -250,6 +261,53 @@ export const ReportsPage: React.FC = () => {
           </div>
         </Card>
       </div>
+
+      {/* Daily Collection Report Table */}
+      <Card padding="none" className="overflow-hidden">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-border-subtle">
+          <div>
+            <h2 className="font-display text-base font-bold text-ink-950">Daily Collection Report</h2>
+            <p className="text-xs text-text-secondary">Breakdown by date and payment mode (net of refunds)</p>
+          </div>
+          <Badge tone="neutral">{dailyCollections.length} day(s)</Badge>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[680px] text-left text-xs">
+            <thead className="border-b border-border-subtle bg-bg-primary/70 text-caption font-semibold uppercase tracking-wider text-text-muted">
+              <tr>
+                <th className="px-6 py-3">Date</th>
+                <th className="px-4 py-3 text-right">Payments</th>
+                <th className="px-4 py-3 text-right">UPI</th>
+                <th className="px-4 py-3 text-right">Cash</th>
+                <th className="px-4 py-3 text-right">Card</th>
+                <th className="px-4 py-3 text-right">Refunded</th>
+                <th className="px-6 py-3 text-right">Net Collected</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border-subtle">
+              {dailyCollections.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-6 py-8 text-center text-text-muted">
+                    No payments recorded yet.
+                  </td>
+                </tr>
+              ) : (
+                dailyCollections.map((row) => (
+                  <tr key={row.date} className="hover:bg-bg-primary/40">
+                    <td className="px-6 py-3 font-medium text-ink-950">{row.date}</td>
+                    <td className="px-4 py-3 text-right">{row.paymentCount}</td>
+                    <td className="px-4 py-3 text-right">{formatCurrency(row.upi)}</td>
+                    <td className="px-4 py-3 text-right">{formatCurrency(row.cash)}</td>
+                    <td className="px-4 py-3 text-right">{formatCurrency(row.card)}</td>
+                    <td className="px-4 py-3 text-right text-status-warning">{formatCurrency(row.refunded)}</td>
+                    <td className="px-6 py-3 text-right font-bold text-ink-950">{formatCurrency(row.netCollected)}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Card>
     </div>
   );
 };
