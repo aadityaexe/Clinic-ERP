@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { addDays, format } from 'date-fns';
-import { Edit3, FileText, History, Plus, Printer, Pill } from 'lucide-react';
+import { Edit3, FileText, History, Plus, Printer } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import {
   createPrescription,
-  dispensePrescription,
   revisePrescription,
 } from '@/features/clinic/clinicSlice';
+import { MEDICINE_CATALOG } from '@/data/seedData';
 import { usePermission } from '@/permissions/usePermission';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Badge, Button, Card, Input, Modal, Select, Textarea } from '@/components/common';
@@ -16,7 +16,7 @@ import { calculatePrescribedQuantity, type DosingPattern } from '@/utils/medicat
 import type { Prescription, PrescriptionItem } from '@/types/domain';
 
 export const PrescriptionsPage: React.FC = () => {
-  const { prescriptions, patients, inventory, staff, settings } = useAppSelector((s) => s.clinic);
+  const { prescriptions, patients, staff, settings } = useAppSelector((s) => s.clinic);
   const { actor, can } = usePermission();
   const dispatch = useAppDispatch();
 
@@ -53,7 +53,7 @@ export const PrescriptionsPage: React.FC = () => {
   };
   const [diagnosisSummary, setDiagnosisSummary] = useState('');
   const [specialInstructions, setSpecialInstructions] = useState('');
-  const [medicineId, setMedicineId] = useState(inventory[0]?.id ?? 'med-1');
+  const [medicineId, setMedicineId] = useState(MEDICINE_CATALOG[0]?.id ?? 'med-1');
   const [pattern, setPattern] = useState<DosingPattern>('OD');
   const [mealInstruction, setMealInstruction] = useState<PrescriptionItem['mealInstruction']>('After Meal');
   const [durationDays, setDurationDays] = useState(5);
@@ -61,7 +61,7 @@ export const PrescriptionsPage: React.FC = () => {
   const [itemInstructions, setItemInstructions] = useState('');
   const [draftItems, setDraftItems] = useState<PrescriptionItem[]>([]);
 
-  const selectedMed = inventory.find((m) => m.id === medicineId);
+  const selectedMed = MEDICINE_CATALOG.find((m) => m.id === medicineId);
 
   const handleAddDraftItem = () => {
     if (!selectedMed) return;
@@ -165,7 +165,7 @@ export const PrescriptionsPage: React.FC = () => {
       <PageHeader
         eyebrow="Medication Orders"
         title="Prescriptions"
-        description="Build prescriptions with automatic quantity calculation, immutable revision history, printable Rx views, and stock-deducting dispensing."
+        description="Create clinical prescriptions with dosage, frequency, duration, meal instructions, immutable revision history, and printable Rx views."
         actions={
           can('prescriptions:write:clinic') && (
             <Button variant="primary" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setCreateOpen(true)}>
@@ -232,16 +232,6 @@ export const PrescriptionsPage: React.FC = () => {
                       }}
                     >
                       Revise
-                    </Button>
-                  )}
-                  {can('prescriptions:dispense:clinic') && rx.status !== 'Dispensed' && (
-                    <Button
-                      size="sm"
-                      variant="mint"
-                      leftIcon={<Pill className="h-3.5 w-3.5" />}
-                      onClick={() => dispatch(dispensePrescription({ id: rx.id, actor }))}
-                    >
-                      Dispense
                     </Button>
                   )}
                 </div>
@@ -346,7 +336,7 @@ export const PrescriptionsPage: React.FC = () => {
                 <Select
                   label="Medicine"
                   value={medicineId}
-                  options={inventory.map((m) => ({
+                  options={MEDICINE_CATALOG.map((m) => ({
                     value: m.id,
                     label: `${m.brandName} (${m.strength})`,
                   }))}

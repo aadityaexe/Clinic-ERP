@@ -2,6 +2,8 @@
 
 A TypeScript + React **Outpatient Clinic Management ERP** frontend built with interconnected in-memory state, defense-in-depth **Role-Based Access Control (RBAC)**, clinical safety guardrails, and a calm **5-principle design system** (Visual Hierarchy, 8-Point Grid, Four Typography Sizes, Layered Glass, and Ambient Lighting).
 
+> **Product Scope:** Nexmool is a **clinic management system — not a pharmacy or medicine stock-management system**. Medicine inventory, batch tracking, expiry tracking, suppliers, and FEFO stock deduction have been removed completely. **Prescription management remains a core, independent clinical feature.**
+
 > **Demo Boundary Notice:** This repository is a **frontend-only TypeScript application running on fictional dummy data** (`src/data/seedData.ts`). There is **no backend server, no database, and no live payment/messaging gateway**. All notifications and WhatsApp message previews carry `simulated: true` and never reach real patients. Do **not** enter real patient data into this build.
 
 ---
@@ -31,8 +33,8 @@ Independent **1–2 doctor outpatient clinics** typically rely on disconnected p
 
 | Pain Point | How Nexmool Clinic ERP Solves It |
 | --- | --- |
-| **Disconnected front desk, doctor & pharmacy** | All four roles (`Admin`, `Doctor`, `Compounder`, `Patient`) share one live Redux Toolkit store — actions reflect immediately across every workspace. |
-| **Unsafe prescriptions & accidental stock errors** | Unmeasured vitals stay explicitly blank, compounders cannot alter doctor-signed EMR/Rx notes, expired stock is blocked by FEFO checks, and note revisions never deduct stock twice. |
+| **Disconnected front desk & doctor** | All active roles (`Admin / Clinic Staff`, `Doctor`, `Patient`) share one live Redux Toolkit store — actions reflect immediately across every workspace. |
+| **Unsafe prescriptions & unauthorized edits** | Unmeasured vitals stay explicitly blank, non-doctor staff and patients cannot alter doctor-signed EMR/Rx notes, and prescription revisions preserve full prior-item snapshots. |
 | **Confusing medication adherence & auto-renewals** | Strictly separates *course duration*, *expected supply depletion*, *actual remaining units*, and *patient-reported adherence*. Blocks confirming future doses early and **never auto-renews prescriptions**. |
 | **Billing & refund mismatches** | Centralized subtotal/discount/tax math with minor-unit rounding, overpayment protection, and multi-partial/full refunds strictly tracked in a ledger requiring a reason. |
 
@@ -44,18 +46,16 @@ Independent **1–2 doctor outpatient clinics** typically rely on disconnected p
 | --- | --- | --- | --- | --- |
 | **Public** | Landing Page | `/` | Implemented | Product overview, architecture snapshot, FAQ, and quick demo role launchers |
 | **Public** | Login / Role Switch | `/login` | Simulated | One-click persona switcher (no password/OAuth/server session) |
-| **Workspace** | Admin Dashboard | `/admin` | Implemented (demo) | Revenue KPIs, Recharts weekly area chart, Inventory Watch, Refill alerts, recent audit logs |
+| **Workspace** | Admin Dashboard | `/admin` | Implemented (demo) | Revenue KPIs, appointments, waiting queue, follow-ups, Recharts weekly chart, audit logs |
 | **Workspace** | Doctor Workspace | `/doctor` | Implemented (demo) | Live waiting queue, active consultation spotlight with allergy flags, EMR/Rx shortcuts |
-| **Workspace** | Compounder Desk | `/compounder` | Implemented (demo) | Dispensing queue, open invoices, low-stock count, RBAC notice |
-| **Workspace** | Patient Portal | `/portal`, `/portal/:section`, `/portal/:section/:itemId` | Implemented (demo) | Own meds, dose confirmation, Medicine Supply Watch, visits, Rx, docs & bills |
+| **Workspace** | Patient Portal | `/portal`, `/portal/:section`, `/portal/:section/:itemId` | Implemented (demo) | Upcoming visits, prescriptions, medication instructions, docs & billing |
 | **Clinical** | Patients & Full Chart | `/patients`, `/patients/:id` | Implemented | Registration, allergy banners, contact updates, documents, permission-gated tabs |
 | **Clinical** | Appointments | `/appointments` | Implemented | Scheduling with duplicate `(doctorId, date, timeSlot)` conflict protection |
 | **Clinical** | Queue & Tokens | `/queue` | Implemented | Session-dated tokens + max 1 active `In Consultation` per doctor guard |
 | **Clinical** | Consultations & EMR | `/consultations` | Implemented | Symptoms, unfabricated vitals, examination notes, diagnosis, signed notes |
-| **Clinical** | Prescriptions | `/prescriptions` | Implemented | Create Rx, A4 print layout, immutable `previousItems` revisions, FEFO dispense |
-| **Clinical** | Medication Tracker | `/medications` | Implemented | Full-course schedules (`OD`/`BD`/`TDS`/`QID`/`QOD`/`WEEKLY`/`SOS`), refill review |
+| **Clinical** | Prescriptions | `/prescriptions` | Implemented | Create clinical Rx (dosage, frequency, duration, meal rules), A4 print, revisions |
+| **Clinical** | Medication Tracker | `/medications` | Implemented | Full-course schedules (`OD`/`BD`/`TDS`/`QID`/`QOD`/`WEEKLY`/`SOS`), medication follow-ups |
 | **Operations** | Billing & Payments | `/billing` | Implemented (sim pay) | Itemized invoices, Cash/UPI/Card partial payments, overpayment guard, refunds, receipts |
-| **Operations** | Pharmacy Inventory | `/inventory` | Implemented | Batch stock, past-expiry & duplicate-batch blocking, movement history |
 | **Operations** | Follow-ups | `/followups` | Implemented | Dynamic aging statuses + accepted request → linked scheduled appointment |
 | **Operations** | Notifications | `/notifications` | Simulated | Recipient-scoped alerts (`readByUserIds[]`); `simulated: true`, no external gateway |
 | **Governance** | Reports & Analytics | `/reports` | Implemented (demo) | Live clinic metrics & visual summaries |
@@ -71,9 +71,8 @@ Open `/login` (or click **Open Demo** on `/`) to sign in with one click:
 
 | Role | Name | Email | Default Route | Key Scope |
 | --- | --- | --- | --- | --- |
-| **Clinic Admin** (`admin`) | Ananya Kulkarni | `admin@nexmool.demo` | `/admin` | Executive overview, revenue, refunds, staff RBAC, inventory, analytics & audit logs |
-| **Doctor** (`doctor`) | Dr. Arjun Mehta | `doctor@nexmool.demo` | `/doctor` | Queue, EMR consultations, prescriptions, revisions & refill reviews |
-| **Compounder / Reception** (`compounder`) | Suresh Verma | `compounder@nexmool.demo` | `/compounder` | Registration, appointments, check-in tokens, billing, FEFO dispensing & stock |
+| **Admin / Clinic Staff** (`admin`) | Ananya Kulkarni | `admin@nexmool.demo` | `/admin` | Executive overview, front-desk operations, revenue, refunds, staff RBAC, analytics & audit logs |
+| **Doctor** (`doctor`) | Dr. Arjun Mehta | `doctor@nexmool.demo` | `/doctor` | Queue, EMR consultations, prescriptions, revisions & medication follow-ups |
 | **Patient** (`patient`) | Rahul Sharma | `patient@nexmool.demo` | `/portal` | Self-service portal scoped strictly to `pat-101` |
 | **Super Admin** (`super_admin`) | — | — | `/admin` | Defined in `ROLE_CONFIG` for platform governance (no dedicated login card) |
 
@@ -106,10 +105,10 @@ flowchart TB
         Common["Shared Primitives (Card, Button, Badge, Input, Modal, Tabs)"]
     end
 
-    subgraph Features["20 Lazy-Loaded Feature Modules"]
-        Dash["Admin / Doctor / Compounder / Patient Portal"]
+    subgraph Features["18 Lazy-Loaded Feature Modules"]
+        Dash["Admin / Doctor / Patient Portal"]
         Clin["Patients, Appointments, Queue, Consultations, Rx, Medications"]
-        Ops["Billing, Inventory, Follow-ups, Notifications"]
+        Ops["Billing, Follow-ups, Notifications"]
         Gov["Reports, Staff, Audit Logs, Settings"]
     end
 
@@ -204,11 +203,9 @@ erDiagram
 - **Zero auto-renewal:** `estimateRefill()` sets `needsRefillReview = true` when supply is `<= 3` days so a clinician reviews it.
 - **Idempotency key:** `createReminderKey(scheduleId, dateYmd, timeHm)` produces deterministic keys (`ms-1::2026-12-30::09:00`).
 
-### 6.2 FEFO Pharmacy Inventory & Fulfillment Ledger
-- **FEFO ordering:** `dispensePrescription` selects non-expired, non-quarantined batches sorted by earliest `expiryDate`.
-- **Expired stock blocked:** `isBatchExpired()` excludes expired stock; insufficient usable stock aborts dispensing with `lastError`.
-- **Revision safety:** Revising instructions on a dispensed prescription saves a `previousItems` snapshot and keeps status `Dispensed` so stock **cannot be deducted twice**.
-- **Stock purchase guards:** `addStockPurchase` rejects past expiry dates and duplicate batch numbers.
+### 6.2 Prescription Revisions & Independence
+- **Clinical-only records:** Prescriptions reference `MEDICINE_CATALOG` (`src/data/seedData.ts`) for convenience with **no stock quantities, batches, expiry dates, suppliers, or deduction**.
+- **Revision safety:** `revisePrescription` preserves a full `previousItems` snapshot on every revision.
 
 ### 6.3 Billing, Payment & Refund Ledger (`src/utils/invoiceMath.ts`)
 - `calculateInvoiceTotals(items, discount, taxPercent)` computes subtotal → clamped discount → taxable amount → tax → total (rounded to 2 decimals with `roundMoney`).
@@ -225,18 +222,14 @@ erDiagram
 
 ## 7. Complete End-to-End Workflows
 
-### 7.1 Full Clinic Patient Journey (Rahul Sharma Demo)
+### 7.1 Simplified Clinical Workflow
 
 ```mermaid
 flowchart LR
-    A["1. Register & Book"] --> B["2. Check-In & Token"]
-    B --> C["3. Consult & Sign EMR"]
-    C --> D["4. Prescribe & Schedule"]
-    D --> E["5. FEFO Dispense"]
-    E --> F["6. Bill & Settle"]
-    F --> G["7. Dose Tracking & Refill"]
-    G --> H["8. Follow-Up Loop"]
-    H --> A
+    A["1. Open Patient Record"] --> B["2. Create Consultation"]
+    B --> C["3. Add Prescription"]
+    C --> D["4. Save Prescription"]
+    D --> E["5. Patient Views in Portal"]
 ```
 
 ### 7.2 Clinical, Prescription & Fulfillment Sequence

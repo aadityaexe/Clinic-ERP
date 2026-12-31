@@ -7,8 +7,6 @@ import type {
   ClinicSettings,
   Consultation,
   FollowUp,
-  FulfillmentRecord,
-  InventoryItem,
   Invoice,
   MedicationSchedule,
   NotificationItem,
@@ -18,8 +16,6 @@ import type {
   Prescription,
   QueueEntry,
   RefundRecord,
-  StockMovement,
-  Supplier,
   UserAccount,
   UserRole,
 } from '@/types/domain';
@@ -28,7 +24,6 @@ import {
   SEED_AUDIT_LOGS,
   SEED_CONSULTATIONS,
   SEED_FOLLOWUPS,
-  SEED_INVENTORY,
   SEED_INVOICES,
   SEED_MEDICATION_SCHEDULES,
   SEED_NOTIFICATIONS,
@@ -36,8 +31,6 @@ import {
   SEED_PRESCRIPTIONS,
   SEED_QUEUE,
   SEED_SETTINGS,
-  SEED_STOCK_MOVEMENTS,
-  SEED_SUPPLIERS,
   SEED_USERS,
 } from '@/data/seedData';
 import { hasPermission, type Permission } from '@/permissions/permissions';
@@ -49,7 +42,7 @@ import {
 } from '@/utils/medicationMath';
 import { getInvoiceLedgerSummary, roundMoney } from '@/utils/invoiceMath';
 import { generateId } from '@/utils/formatters';
-import { isBatchExpired, isNotificationVisibleToUser } from './selectors';
+import { isNotificationVisibleToUser } from './selectors';
 
 export interface ClinicState {
   settings: ClinicSettings;
@@ -59,12 +52,8 @@ export interface ClinicState {
   queue: QueueEntry[];
   consultations: Consultation[];
   prescriptions: Prescription[];
-  fulfillmentLedger: FulfillmentRecord[];
   medicationSchedules: MedicationSchedule[];
   invoices: Invoice[];
-  inventory: InventoryItem[];
-  suppliers: Supplier[];
-  stockMovements: StockMovement[];
   followUps: FollowUp[];
   notifications: NotificationItem[];
   auditLogs: AuditLog[];
@@ -79,41 +68,8 @@ const initialState: ClinicState = {
   queue: SEED_QUEUE,
   consultations: SEED_CONSULTATIONS,
   prescriptions: SEED_PRESCRIPTIONS,
-  fulfillmentLedger: [
-    {
-      id: 'FUL-SEED-1',
-      prescriptionId: 'rx-402',
-      prescriptionVersion: 2,
-      medicineId: 'med-4',
-      brandName: 'Glycomet GP 1',
-      batchId: 'bat-104',
-      batchNumber: 'GLY-2601D',
-      quantityOrdered: 30,
-      quantityDispensed: 30,
-      quantityRemaining: 0,
-      dispensedBy: 'Suresh Verma',
-      dispensedAt: new Date().toISOString(),
-    },
-    {
-      id: 'FUL-SEED-2',
-      prescriptionId: 'rx-402',
-      prescriptionVersion: 2,
-      medicineId: 'med-6',
-      brandName: 'Pan 40',
-      batchId: 'bat-106',
-      batchNumber: 'PAN-2608F',
-      quantityOrdered: 10,
-      quantityDispensed: 10,
-      quantityRemaining: 0,
-      dispensedBy: 'Suresh Verma',
-      dispensedAt: new Date().toISOString(),
-    },
-  ],
   medicationSchedules: SEED_MEDICATION_SCHEDULES,
   invoices: SEED_INVOICES,
-  inventory: SEED_INVENTORY,
-  suppliers: SEED_SUPPLIERS,
-  stockMovements: SEED_STOCK_MOVEMENTS,
   followUps: SEED_FOLLOWUPS,
   notifications: SEED_NOTIFICATIONS,
   auditLogs: SEED_AUDIT_LOGS,
@@ -258,7 +214,7 @@ export const clinicSlice = createSlice({
       if (account.role === 'patient') {
         state.notifications.unshift({
           id: generateId('NTF'),
-          recipientRole: 'compounder',
+          recipientRole: 'admin',
           title: `Contact Updated · ${state.patients[idx].fullName}`,
           message: `${state.patients[idx].fullName} updated their contact details via the Patient Portal.`,
           type: 'system',
@@ -539,7 +495,7 @@ export const clinicSlice = createSlice({
           durationDays: item.durationDays,
           prescribedTotalUnits: item.totalQuantity,
           dispensedTotalUnits: 0,
-          // F11: Unknown/unconfirmed until actual pharmacy handover or patient reconciliation!
+          // F11: Unknown/unconfirmed until actual patient reconciliation.
           actualRemainingUnits: null,
           supplyStatus: 'unconfirmed',
           reminderTimes: times,
@@ -557,9 +513,9 @@ export const clinicSlice = createSlice({
 
       state.notifications.unshift({
         id: generateId('NTF'),
-        recipientRole: 'compounder',
-        title: `New Prescription Ready · ${prescription.rxNumber}`,
-        message: `${prescription.items.length} medicine(s) ready for dispensing review.`,
+        recipientRole: 'admin',
+        title: `New Prescription Issued · ${prescription.rxNumber}`,
+        message: `${prescription.items.length} medicine(s) saved in patient clinical record.`,
         type: 'appointment',
         createdAt: new Date().toISOString(),
         read: false,
@@ -612,7 +568,7 @@ export const clinicSlice = createSlice({
         'prescriptions:write:clinic',
         'Prescription',
         rx.rxNumber,
-        'Compounder/non-doctor blocked from modifying doctor-authorized prescription.'
+        'Non-doctor blocked from modifying doctor-authorized prescription.'
       );
       if (!auth) return;
 
@@ -640,168 +596,7 @@ export const clinicSlice = createSlice({
         'PRESCRIPTION_REVISED',
         'Prescription',
         rx.rxNumber,
-        `Created v${nextVersion} preserving full prior snapshot. Fulfillment ledger unchanged. Reason: ${reason}.`
-      );
-    },
-
-    // F07 & F08: Atomic, FEFO expiry-aware, idempotent dispensing via independent fulfillmentLedger!
-    dispensePrescription(
-      state,
-      action: PayloadAction<{ id: string; actor: ActorMeta; allowPartial?: boolean }>
-    ) {
-      const { id, actor, allowPartial = false } = action.payload;
-      const rx = state.prescriptions.find((p) => p.id === id);
-      if (!rx) return;
-
-      const auth = authorize(
-        state,
-        actor,
-        'prescriptions:dispense:clinic',
-        'Prescription',
-        rx.rxNumber,
-        'Blocked unauthorized attempt to dispense prescription.'
-      );
-      if (!auth) return;
-
-      const todayYmd = format(new Date(), 'yyyy-MM-dd');
-
-      // Compute remaining unfulfilled qty per item from independent fulfillmentLedger.
-      const plan = rx.items.map((rxItem) => {
-        const alreadyDispensed = state.fulfillmentLedger
-          .filter((f) => f.prescriptionId === rx.id && f.medicineId === rxItem.medicineId)
-          .reduce((sum, f) => sum + f.quantityDispensed, 0);
-        const remainingNeeded = Math.max(0, rxItem.totalQuantity - alreadyDispensed);
-
-        const inv = state.inventory.find((m) => m.id === rxItem.medicineId);
-        // FEFO: strictly non-expired, non-quarantined batches sorted earliest expiry first.
-        const eligibleBatches = inv
-          ? [...inv.batches]
-              .filter((b) => !b.quarantined && b.quantity > 0 && !isBatchExpired(b.expiryDate, todayYmd))
-              .sort((a, b) => a.expiryDate.localeCompare(b.expiryDate))
-          : [];
-        const availableQty = eligibleBatches.reduce((sum, b) => sum + b.quantity, 0);
-
-        return { rxItem, inv, eligibleBatches, alreadyDispensed, remainingNeeded, availableQty };
-      });
-
-      const nothingLeft = plan.every((p) => p.remainingNeeded === 0);
-      if (nothingLeft) {
-        state.lastError = `${rx.rxNumber} has already been completely fulfilled.`;
-        return;
-      }
-
-      const shortageItems = plan.filter((p) => p.remainingNeeded > 0 && p.availableQty < p.remainingNeeded);
-      if (shortageItems.length > 0 && !allowPartial) {
-        const detail = shortageItems
-          .map((s) => `${s.rxItem.brandName} (need ${s.remainingNeeded}, usable ${s.availableQty})`)
-          .join(', ');
-        state.lastError = `Cannot dispense ${rx.rxNumber}: insufficient non-expired stock for ${detail}.`;
-        return;
-      }
-
-      let totalDispensedNow = 0;
-      const nowIso = new Date().toISOString();
-
-      for (const entry of plan) {
-        if (!entry.inv || entry.remainingNeeded <= 0) continue;
-        let toDeduct = Math.min(entry.remainingNeeded, entry.availableQty);
-        if (toDeduct <= 0) continue;
-
-        let deductedForItem = 0;
-        for (const batchMeta of entry.eligibleBatches) {
-          if (toDeduct <= 0) break;
-          const liveBatch = entry.inv.batches.find((b) => b.id === batchMeta.id);
-          if (!liveBatch || liveBatch.quantity <= 0) continue;
-          const deduct = Math.min(liveBatch.quantity, toDeduct);
-          liveBatch.quantity -= deduct;
-          toDeduct -= deduct;
-          deductedForItem += deduct;
-          totalDispensedNow += deduct;
-
-          state.fulfillmentLedger.unshift({
-            id: generateId('FUL'),
-            prescriptionId: rx.id,
-            prescriptionVersion: rx.version,
-            medicineId: entry.inv.id,
-            brandName: entry.inv.brandName,
-            batchId: liveBatch.id,
-            batchNumber: liveBatch.batchNumber,
-            quantityOrdered: entry.rxItem.totalQuantity,
-            quantityDispensed: deduct,
-            quantityRemaining: Math.max(
-              0,
-              entry.rxItem.totalQuantity - (entry.alreadyDispensed + deductedForItem)
-            ),
-            dispensedBy: auth.name,
-            dispensedAt: nowIso,
-          });
-
-          state.stockMovements.unshift({
-            id: generateId('SM'),
-            itemId: entry.inv.id,
-            itemName: entry.inv.brandName,
-            batchNumber: liveBatch.batchNumber,
-            type: 'Dispense',
-            quantityChange: -deduct,
-            reference: rx.rxNumber,
-            recordedBy: auth.name,
-            recordedAt: nowIso,
-          });
-        }
-
-        // F11: Reconcile linked medication schedule supply on actual handover.
-        const sched = state.medicationSchedules.find(
-          (m) =>
-            m.prescriptionId === rx.id &&
-            (m.prescriptionItemId === entry.rxItem.id || m.medicineName === entry.rxItem.brandName)
-        );
-        if (sched && deductedForItem > 0) {
-          sched.dispensedTotalUnits = (sched.dispensedTotalUnits ?? 0) + deductedForItem;
-          sched.actualRemainingUnits = (sched.actualRemainingUnits ?? 0) + deductedForItem;
-          sched.supplyStatus = 'confirmed';
-        }
-      }
-
-      if (totalDispensedNow === 0) {
-        state.lastError = `No usable stock available to dispense for ${rx.rxNumber}.`;
-        return;
-      }
-
-      const fullyFulfilled = rx.items.every((rxItem) => {
-        const total = state.fulfillmentLedger
-          .filter((f) => f.prescriptionId === rx.id && f.medicineId === rxItem.medicineId)
-          .reduce((sum, f) => sum + f.quantityDispensed, 0);
-        return total >= rxItem.totalQuantity;
-      });
-
-      rx.status = fullyFulfilled ? 'Dispensed' : 'Partially Dispensed';
-      rx.dispensedAt = nowIso;
-      rx.dispensedBy = auth.name;
-      state.lastError = null;
-
-      const dispPatientUser = state.staff.find((s) => s.patientId === rx.patientId);
-      if (dispPatientUser) {
-        state.notifications.unshift({
-          id: generateId('NTF'),
-          recipientRole: 'patient',
-          recipientUserId: dispPatientUser.id,
-          title: `Medicines ${rx.status} · ${rx.rxNumber}`,
-          message: `${totalDispensedNow} unit(s) dispensed by ${auth.name}. Your portal supply count has been updated.`,
-          type: 'reminder',
-          createdAt: nowIso,
-          read: false,
-          readByUserIds: [],
-          simulated: true,
-        });
-      }
-
-      appendAudit(
-        state,
-        auth,
-        'INVENTORY_DISPENSE',
-        'Prescription',
-        rx.rxNumber,
-        `FEFO dispensed ${totalDispensedNow} unit(s). Status: ${rx.status}.`
+        `Created v${nextVersion} preserving full prior snapshot. Reason: ${reason}.`
       );
     },
 
@@ -1089,78 +884,6 @@ export const clinicSlice = createSlice({
       );
     },
 
-    // ── Inventory (F21) ──
-    addStockPurchase(
-      state,
-      action: PayloadAction<{
-        itemId: string;
-        batchNumber: string;
-        expiryDate: string;
-        quantity: number;
-        purchasePrice: number;
-        supplierId: string;
-        actor: ActorMeta;
-      }>
-    ) {
-      const { itemId, batchNumber, expiryDate, quantity, purchasePrice, supplierId, actor } =
-        action.payload;
-      const auth = authorize(
-        state,
-        actor,
-        'inventory:write:clinic',
-        'Inventory',
-        itemId,
-        'Blocked unauthorized inventory purchase entry.'
-      );
-      if (!auth) return;
-
-      const inv = state.inventory.find((i) => i.id === itemId);
-      if (!inv) return;
-
-      const cleanBatch = batchNumber.trim().toUpperCase();
-      if (!cleanBatch) {
-        state.lastError = 'Batch number is required from package label.';
-        return;
-      }
-      if (!expiryDate || isBatchExpired(expiryDate)) {
-        state.lastError = 'Expiry date must be a valid future date.';
-        return;
-      }
-      if (inv.batches.some((b) => b.batchNumber.toUpperCase() === cleanBatch)) {
-        state.lastError = `Batch ${cleanBatch} already exists for ${inv.brandName}.`;
-        return;
-      }
-
-      inv.batches.push({
-        id: generateId('BAT'),
-        batchNumber: cleanBatch,
-        expiryDate,
-        quantity,
-        purchasePrice,
-        supplierId,
-      });
-      state.stockMovements.unshift({
-        id: generateId('SM'),
-        itemId: inv.id,
-        itemName: inv.brandName,
-        batchNumber: cleanBatch,
-        type: 'Purchase',
-        quantityChange: quantity,
-        reference: `PO-${cleanBatch}`,
-        recordedBy: auth.name,
-        recordedAt: new Date().toISOString(),
-      });
-      state.lastError = null;
-      appendAudit(
-        state,
-        auth,
-        'INVENTORY_PURCHASE',
-        'Inventory',
-        inv.brandName,
-        `Added ${quantity} units (Batch ${cleanBatch}, Exp ${expiryDate}).`
-      );
-    },
-
     // ── Follow-ups (F23) ──
     addFollowUp(state, action: PayloadAction<{ followUp: FollowUp; actor: ActorMeta }>) {
       const { followUp, actor } = action.payload;
@@ -1185,7 +908,7 @@ export const clinicSlice = createSlice({
         const patName = state.patients.find((p) => p.id === followUp.patientId)?.fullName ?? account.name;
         state.notifications.unshift({
           id: generateId('NTF'),
-          recipientRole: 'compounder',
+          recipientRole: 'admin',
           title: `Follow-up Requested · ${patName}`,
           message: `${patName} requested a review for ${followUp.dueDate}: ${followUp.reason}`,
           type: 'appointment',
@@ -1325,12 +1048,12 @@ export const clinicSlice = createSlice({
         recipientRole: 'patient',
         recipientUserId: recipientUser?.id,
         title: isRefill
-          ? `Refill Reminder · ${sched.medicineName} running low`
+          ? `Medication Follow-up Reminder · ${sched.medicineName} running low`
           : `Time to take ${sched.medicineName} (${sched.strength})`,
         message: isRefill
           ? `Simulated alert: Your ${sched.medicineName} supply is running low (${
               sched.actualRemainingUnits !== null ? `${sched.actualRemainingUnits} unit(s) left` : 'check supply'
-            }). Request a refill review before it runs out (no auto-renewal).`
+            }). Request a medication follow-up before it runs out (no auto-renewal).`
           : `Simulated alert: It is time to take ${sched.medicineName} (${sched.strength}) — ${sched.mealInstruction}. Confirm in My Medications only after taking it.`,
         type: 'reminder',
         createdAt: new Date().toISOString(),
@@ -1474,13 +1197,11 @@ export const {
   addConsultation,
   createPrescription,
   revisePrescription,
-  dispensePrescription,
   logDoseConfirmation,
   markRefillReviewed,
   createInvoice,
   recordPayment,
   refundInvoice,
-  addStockPurchase,
   addFollowUp,
   updateFollowUpStatus,
   markNotificationRead,

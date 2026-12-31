@@ -34,7 +34,7 @@ export const DoctorDashboard: React.FC = () => {
       <PageHeader
         eyebrow="Clinical Workspace"
         title={`Good morning, ${user?.name ?? 'Doctor'}.`}
-        description="Your waiting queue, active consultation, prescription shortcuts, and medication refill reviews."
+        description="Your waiting queue, active consultation, prescription shortcuts, and medication follow-ups."
         actions={
           <>
             <Link to="/consultations">
@@ -68,7 +68,7 @@ export const DoctorDashboard: React.FC = () => {
           icon={<FileText className="h-4 w-4" />}
         />
         <MetricCard
-          label="Refill Reviews"
+          label="Medication Follow-ups"
           value={refillDue.length}
           trendPositive={refillDue.length === 0}
           trend={refillDue.length > 0 ? 'Action needed' : 'All clear'}

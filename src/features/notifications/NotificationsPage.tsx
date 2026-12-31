@@ -17,7 +17,6 @@ import {
 } from '@/features/clinic/clinicSlice';
 import {
   getDerivedFollowUpStatus,
-  getUsableStockQuantity,
   isNotificationReadByUser,
   selectRefillReviewSchedules,
   selectVisibleNotifications,
@@ -49,7 +48,7 @@ const INITIAL_RULES: AutomationRule[] = [
   },
   {
     id: 'rule-refill',
-    name: 'Refill Review Alert',
+    name: 'Medication Follow-up Alert',
     channel: 'Portal Alert',
     targetRole: 'doctor',
     description: 'Alerts clinicians when estimated supply drops to ≤ 3 days before course end.',
@@ -59,16 +58,8 @@ const INITIAL_RULES: AutomationRule[] = [
     id: 'rule-followup',
     name: 'Follow-up Due & Overdue Recall',
     channel: 'WhatsApp + Portal',
-    targetRole: 'compounder',
-    description: 'Flags today’s and overdue follow-up visits for front-desk outreach.',
-    enabled: true,
-  },
-  {
-    id: 'rule-stock',
-    name: 'Low Stock Threshold Alert',
-    channel: 'Portal Alert',
     targetRole: 'admin',
-    description: 'Monitors usable (non-expired) pharmacy stock against reorder levels.',
+    description: 'Flags today’s and overdue follow-up visits for clinic staff outreach.',
     enabled: true,
   },
   {
@@ -120,7 +111,6 @@ export const NotificationsPage: React.FC = () => {
     patients,
     medicationSchedules,
     followUps,
-    inventory,
     invoices,
     settings,
   } = useAppSelector((s) => s.clinic);
@@ -230,7 +220,7 @@ export const NotificationsPage: React.FC = () => {
 
       if (rule.id === 'rule-refill') {
         const refills = selectRefillReviewSchedules(medicationSchedules);
-        const title = `Auto · Refill Reviews Needed (${refills.length})`;
+        const title = `Auto · Medication Follow-ups Needed (${refills.length})`;
         if (refills.length > 0 && !alreadyExists(title)) {
           dispatch(
             sendSimulatedNotification({
@@ -253,25 +243,9 @@ export const NotificationsPage: React.FC = () => {
         if (due.length > 0 && !alreadyExists(title)) {
           dispatch(
             sendSimulatedNotification({
-              recipientRole: 'compounder',
-              title,
-              message: `${due.length} patient follow-up(s) are due today or overdue for WhatsApp/phone outreach.`,
-              actor,
-            })
-          );
-          generated += 1;
-        }
-      }
-
-      if (rule.id === 'rule-stock') {
-        const low = inventory.filter((item) => getUsableStockQuantity(item, todayStr) <= item.reorderLevel);
-        const title = `Auto · Low Stock Watch (${low.length} items)`;
-        if (low.length > 0 && !alreadyExists(title)) {
-          dispatch(
-            sendSimulatedNotification({
               recipientRole: 'admin',
               title,
-              message: `Usable non-expired stock below reorder threshold: ${low.map((i) => i.brandName).join(', ')}.`,
+              message: `${due.length} patient follow-up(s) are due today or overdue for WhatsApp/phone outreach.`,
               actor,
             })
           );
@@ -612,9 +586,8 @@ export const NotificationsPage: React.FC = () => {
             options={[
               { value: 'all', label: 'All Roles' },
               { value: 'doctor', label: 'Doctors' },
-              { value: 'compounder', label: 'Compounders' },
               { value: 'patient', label: 'Patients' },
-              { value: 'admin', label: 'Admins' },
+              { value: 'admin', label: 'Admin / Clinic Staff' },
             ]}
             onChange={(e) => setForm({ ...form, recipientRole: e.target.value as UserRole | 'all' })}
           />

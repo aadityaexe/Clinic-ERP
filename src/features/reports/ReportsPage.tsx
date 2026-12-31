@@ -13,7 +13,6 @@ import {
 import { Download } from 'lucide-react';
 import { useAppSelector } from '@/app/hooks';
 import { REVENUE_CHART_DATA } from '@/data/seedData';
-import { getExpiredStockQuantity, getUsableStockQuantity } from '@/features/clinic/selectors';
 import { getInvoiceLedgerSummary } from '@/utils/invoiceMath';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Badge, Button, Card, MetricCard } from '@/components/common';
@@ -26,7 +25,7 @@ function escapeCsvCell(value: string | number): string {
 }
 
 export const ReportsPage: React.FC = () => {
-  const { patients, invoices, prescriptions, consultations, inventory } = useAppSelector(
+  const { patients, invoices, prescriptions, consultations } = useAppSelector(
     (s) => s.clinic
   );
   const [chartMetric, setChartMetric] = useState<'patients' | 'revenue'>('patients');
@@ -63,16 +62,6 @@ export const ReportsPage: React.FC = () => {
     }));
   }, [invoices]);
 
-  const inventoryStats = useMemo(() => {
-    let lowStock = 0;
-    let expiredUnits = 0;
-    inventory.forEach((item) => {
-      if (getUsableStockQuantity(item) <= item.reorderLevel) lowStock += 1;
-      expiredUnits += getExpiredStockQuantity(item);
-    });
-    return { total: inventory.length, lowStock, expiredUnits };
-  }, [inventory]);
-
   const handleExportCsv = () => {
     const rows = [
       ['Day', 'Patients', 'Revenue (INR)'],
@@ -93,7 +82,7 @@ export const ReportsPage: React.FC = () => {
       <PageHeader
         eyebrow="Operational Intelligence"
         title="Reports & Analytics"
-        description="Live billing reconciliation, payment method breakdown, inventory health, and illustrative 6-day throughput."
+        description="Live billing reconciliation, payment method breakdown, and illustrative 6-day clinic throughput."
         actions={
           <Button
             variant="outline"
@@ -261,22 +250,6 @@ export const ReportsPage: React.FC = () => {
           </div>
         </Card>
       </div>
-
-      {/* Inventory Health Row */}
-      <Card padding="md" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-xl bg-bg-primary p-3">
-          <div className="text-caption font-semibold uppercase tracking-wider text-text-muted">Catalogue Items</div>
-          <div className="mt-1 font-display text-2xl font-bold text-ink-950">{inventoryStats.total}</div>
-        </div>
-        <div className="rounded-xl bg-status-warning-bg/60 p-3">
-          <div className="text-caption font-semibold uppercase tracking-wider text-status-warning">Low Stock Alerts</div>
-          <div className="mt-1 font-display text-2xl font-bold text-status-warning">{inventoryStats.lowStock}</div>
-        </div>
-        <div className="rounded-xl bg-status-danger-bg/60 p-3">
-          <div className="text-caption font-semibold uppercase tracking-wider text-status-danger">Expired Units</div>
-          <div className="mt-1 font-display text-2xl font-bold text-status-danger">{inventoryStats.expiredUnits}</div>
-        </div>
-      </Card>
     </div>
   );
 };

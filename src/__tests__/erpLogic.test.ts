@@ -16,9 +16,7 @@ import {
 } from '@/features/clinic/selectors';
 import clinicReducer, {
   addAppointment,
-  addStockPurchase,
   createPrescription,
-  dispensePrescription,
   logDoseConfirmation,
   markAllNotificationsRead,
   recordPayment,
@@ -31,7 +29,6 @@ import clinicReducer, {
 import { SEED_USERS } from '@/data/seedData';
 
 const DOCTOR = { id: 'usr-doc-1', name: 'Dr. Arjun Mehta', role: 'doctor' as const };
-const COMPOUNDER = { id: 'usr-comp-1', name: 'Suresh Verma', role: 'compounder' as const };
 const ADMIN = { id: 'usr-admin-1', name: 'Ananya Kulkarni', role: 'admin' as const };
 const PATIENT_RAHUL = { id: 'usr-pat-1', name: 'Rahul Sharma', role: 'patient' as const, patientId: 'pat-101' };
 
@@ -40,23 +37,20 @@ describe('RBAC Permission Matrix (F03–F04)', () => {
     expect(hasPermission('admin', 'dashboard:admin:clinic')).toBe(true);
     expect(hasPermission('super_admin', 'dashboard:admin:clinic')).toBe(true);
     expect(hasPermission('doctor', 'dashboard:admin:clinic')).toBe(false);
-    expect(hasPermission('compounder', 'dashboard:admin:clinic')).toBe(false);
+    expect(hasPermission('patient', 'dashboard:admin:clinic')).toBe(false);
   });
 
-  it('prevents compounder from accessing EMR consultations or modifying prescriptions', () => {
-    expect(hasPermission('compounder', 'consultations:read:clinic')).toBe(false);
-    expect(hasPermission('compounder', 'prescriptions:write:clinic')).toBe(false);
-    expect(hasPermission('compounder', 'prescriptions:dispense:clinic')).toBe(true);
+  it('preserves doctor-only clinical permissions and blocks admin/patient from clinical writes', () => {
+    expect(hasPermission('doctor', 'consultations:write:clinic')).toBe(true);
+    expect(hasPermission('doctor', 'prescriptions:write:clinic')).toBe(true);
+    expect(hasPermission('admin', 'consultations:write:clinic')).toBe(false);
+    expect(hasPermission('admin', 'prescriptions:write:clinic')).toBe(false);
+    expect(hasPermission('patient', 'consultations:read:clinic')).toBe(false);
+    expect(hasPermission('patient', 'prescriptions:write:clinic')).toBe(false);
   });
 
-  it('blocks patient from dispensing prescriptions or confirming another patient dose', () => {
+  it('blocks patient from confirming another patient dose', () => {
     const initial = clinicReducer(undefined, { type: '@@INIT' });
-    const afterDispense = clinicReducer(
-      initial,
-      dispensePrescription({ id: 'rx-401', actor: PATIENT_RAHUL })
-    );
-    expect(afterDispense.prescriptions.find((r) => r.id === 'rx-401')?.status).toBe('Active');
-    expect(afterDispense.auditLogs[0]?.action).toBe('RBAC_DENIED');
 
     // Attempt Rahul confirming Fatima's schedule (ms-503 belongs to pat-104)
     const afterCrossDose = clinicReducer(
@@ -198,33 +192,11 @@ describe('Medication Calculations & Full-Course Schedules (F11–F13)', () => {
   });
 });
 
-describe('FEFO Dispensing, Ledger & Duplicate Prevention (F07–F08, F10)', () => {
-  it('blocks dispensing expired stock and prevents duplicate deduction after note revision', () => {
+describe('Prescription Revisions (Immutable History)', () => {
+  it('preserves prior item snapshot when doctor revises a prescription', () => {
     const initial = clinicReducer(undefined, { type: '@@INIT' });
-
-    // Force med-1 batch expired
-    const withExpired = {
-      ...initial,
-      inventory: initial.inventory.map((it) =>
-        it.id === 'med-1'
-          ? { ...it, batches: it.batches.map((b) => ({ ...b, expiryDate: '2020-01-01' })) }
-          : it
-      ),
-    };
-    const blockedExpired = clinicReducer(
-      withExpired,
-      dispensePrescription({ id: 'rx-401', actor: COMPOUNDER })
-    );
-    expect(blockedExpired.prescriptions.find((r) => r.id === 'rx-401')?.status).toBe('Active');
-    expect(blockedExpired.lastError).toContain('insufficient non-expired stock');
-
-    // Valid dispense then note revision then second dispense must NOT deduct twice!
-    const once = clinicReducer(initial, dispensePrescription({ id: 'rx-401', actor: COMPOUNDER }));
-    const qtyAfterFirst = once.inventory.find((i) => i.id === 'med-1')!.batches[0].quantity;
-    expect(qtyAfterFirst).toBe(59);
-
     const revised = clinicReducer(
-      once,
+      initial,
       revisePrescription({
         id: 'rx-401',
         reason: 'Clarified bedtime note',
@@ -233,11 +205,9 @@ describe('FEFO Dispensing, Ledger & Duplicate Prevention (F07–F08, F10)', () =
       })
     );
     const rxAfterRev = revised.prescriptions.find((r) => r.id === 'rx-401')!;
-    expect(rxAfterRev.status).toBe('Dispensed'); // Still fulfilled!
+    expect(rxAfterRev.status).toBe('Revised');
+    expect(rxAfterRev.version).toBe(2);
     expect(rxAfterRev.revisions[rxAfterRev.revisions.length - 1]?.previousItems?.length).toBeGreaterThan(0);
-
-    const twice = clinicReducer(revised, dispensePrescription({ id: 'rx-401', actor: COMPOUNDER }));
-    expect(twice.inventory.find((i) => i.id === 'med-1')!.batches[0].quantity).toBe(59);
   });
 });
 
@@ -259,7 +229,7 @@ describe('Queue Concurrency & Appointment Validation (F16–F17)', () => {
     const next = clinicReducer(
       initial,
       addAppointment({
-        actor: COMPOUNDER,
+        actor: ADMIN,
         appointment: {
           id: 'apt-dup',
           patientId: 'pat-102',
@@ -294,14 +264,14 @@ describe('Billing Ledger, Overpayment & Refunds (F18–F20)', () => {
       initial,
       recordPayment({
         invoiceId: 'inv-604', // total 600
-        actor: COMPOUNDER,
+        actor: ADMIN,
         payment: {
           id: 'pay-over',
           amount: 1000,
           method: 'UPI',
           paidAt: new Date().toISOString(),
           reference: 'UPI-OVER',
-          receivedBy: COMPOUNDER.name,
+          receivedBy: ADMIN.name,
         },
       })
     );
@@ -320,44 +290,13 @@ describe('Billing Ledger, Overpayment & Refunds (F18–F20)', () => {
   });
 });
 
-describe('Inventory Purchase Validation & Follow-ups (F21, F23)', () => {
-  it('rejects expired batch entries and duplicate batch numbers', () => {
-    const initial = clinicReducer(undefined, { type: '@@INIT' });
-    const expired = clinicReducer(
-      initial,
-      addStockPurchase({
-        itemId: 'med-1',
-        batchNumber: 'NEW-999',
-        expiryDate: '2020-01-01',
-        quantity: 20,
-        purchasePrice: 10,
-        supplierId: 'sup-1',
-        actor: ADMIN,
-      })
-    );
-    expect(expired.lastError).toContain('future date');
-
-    const dup = clinicReducer(
-      initial,
-      addStockPurchase({
-        itemId: 'med-1',
-        batchNumber: 'AZT-2604A',
-        expiryDate: '2028-01-01',
-        quantity: 20,
-        purchasePrice: 10,
-        supplierId: 'sup-1',
-        actor: ADMIN,
-      })
-    );
-    expect(dup.lastError).toContain('already exists');
-  });
-
+describe('Follow-ups (F23)', () => {
   it('converts accepted follow-up request into a linked scheduled appointment', () => {
     const initial = clinicReducer(undefined, { type: '@@INIT' });
     const fu = initial.followUps[0];
     const next = clinicReducer(
       initial,
-      updateFollowUpStatus({ id: fu.id, status: 'Accepted', actor: COMPOUNDER })
+      updateFollowUpStatus({ id: fu.id, status: 'Accepted', actor: ADMIN })
     );
     const updated = next.followUps.find((f) => f.id === fu.id)!;
     expect(updated.status).toBe('Scheduled');

@@ -5,15 +5,13 @@ import type {
   ClinicSettings,
   Consultation,
   FollowUp,
-  InventoryItem,
   Invoice,
   MedicationSchedule,
+  MedicineCatalogItem,
   NotificationItem,
   Patient,
   Prescription,
   QueueEntry,
-  StockMovement,
-  Supplier,
   UserAccount,
 } from '@/types/domain';
 import { createReminderKey } from '@/utils/medicationMath';
@@ -79,18 +77,6 @@ export const SEED_USERS: UserAccount[] = [
     avatarColor: 'bg-mint-100 text-mint-700',
     active: true,
     lastLoginAt: `${TODAY}T09:10:00`,
-  },
-  {
-    id: 'usr-comp-1',
-    name: 'Suresh Verma',
-    email: 'compounder@nexmool.demo',
-    role: 'compounder',
-    title: 'Lead Compounder & Front Desk',
-    department: 'Reception & Pharmacy',
-    phone: '+91 98450 10004',
-    avatarColor: 'bg-ink-800 text-white',
-    active: true,
-    lastLoginAt: `${TODAY}T08:30:00`,
   },
   {
     id: 'usr-pat-1',
@@ -482,26 +468,7 @@ export const SEED_CONSULTATIONS: Consultation[] = [
   },
 ];
 
-export const SEED_SUPPLIERS: Supplier[] = [
-  {
-    id: 'sup-1',
-    name: 'Medline Pharma Distributors',
-    contactPerson: 'Rajesh Nair',
-    phone: '+91 80 2667 4410',
-    email: 'orders@medlinepharma.example',
-    city: 'Bengaluru',
-  },
-  {
-    id: 'sup-2',
-    name: 'Arogya Healthcare Supplies',
-    contactPerson: 'Deepa Joshi',
-    phone: '+91 80 2331 9082',
-    email: 'sales@arogyasupplies.example',
-    city: 'Mysuru',
-  },
-];
-
-export const SEED_INVENTORY: InventoryItem[] = [
+export const MEDICINE_CATALOG: MedicineCatalogItem[] = [
   {
     id: 'med-1',
     brandName: 'Azithral 500',
@@ -509,18 +476,6 @@ export const SEED_INVENTORY: InventoryItem[] = [
     category: 'Tablet',
     strength: '500 mg',
     unit: 'tablet',
-    sellingPrice: 28,
-    reorderLevel: 30,
-    batches: [
-      {
-        id: 'bat-101',
-        batchNumber: 'AZT-2604A',
-        expiryDate: '2027-08-31',
-        quantity: 64,
-        purchasePrice: 18,
-        supplierId: 'sup-1',
-      },
-    ],
   },
   {
     id: 'med-2',
@@ -529,18 +484,6 @@ export const SEED_INVENTORY: InventoryItem[] = [
     category: 'Tablet',
     strength: '10 mg / 5 mg',
     unit: 'tablet',
-    sellingPrice: 22,
-    reorderLevel: 40,
-    batches: [
-      {
-        id: 'bat-102',
-        batchNumber: 'MLC-2609B',
-        expiryDate: '2027-05-31',
-        quantity: 28, // Low stock!
-        purchasePrice: 13,
-        supplierId: 'sup-1',
-      },
-    ],
   },
   {
     id: 'med-3',
@@ -549,18 +492,6 @@ export const SEED_INVENTORY: InventoryItem[] = [
     category: 'Tablet',
     strength: '650 mg',
     unit: 'tablet',
-    sellingPrice: 4,
-    reorderLevel: 100,
-    batches: [
-      {
-        id: 'bat-103',
-        batchNumber: 'DLO-2611C',
-        expiryDate: '2028-02-28',
-        quantity: 320,
-        purchasePrice: 2,
-        supplierId: 'sup-2',
-      },
-    ],
   },
   {
     id: 'med-4',
@@ -569,18 +500,6 @@ export const SEED_INVENTORY: InventoryItem[] = [
     category: 'Tablet',
     strength: '1 mg / 500 mg',
     unit: 'tablet',
-    sellingPrice: 14,
-    reorderLevel: 50,
-    batches: [
-      {
-        id: 'bat-104',
-        batchNumber: 'GLY-2601D',
-        expiryDate: '2027-01-20', // Expiring soon!
-        quantity: 42,
-        purchasePrice: 8,
-        supplierId: 'sup-1',
-      },
-    ],
   },
   {
     id: 'med-5',
@@ -589,18 +508,6 @@ export const SEED_INVENTORY: InventoryItem[] = [
     category: 'Tablet',
     strength: '40 mg',
     unit: 'tablet',
-    sellingPrice: 16,
-    reorderLevel: 40,
-    batches: [
-      {
-        id: 'bat-105',
-        batchNumber: 'TLM-2606E',
-        expiryDate: '2027-11-30',
-        quantity: 96,
-        purchasePrice: 10,
-        supplierId: 'sup-1',
-      },
-    ],
   },
   {
     id: 'med-6',
@@ -609,18 +516,6 @@ export const SEED_INVENTORY: InventoryItem[] = [
     category: 'Tablet',
     strength: '40 mg',
     unit: 'tablet',
-    sellingPrice: 12,
-    reorderLevel: 60,
-    batches: [
-      {
-        id: 'bat-106',
-        batchNumber: 'PAN-2608F',
-        expiryDate: '2027-10-31',
-        quantity: 145,
-        purchasePrice: 6,
-        supplierId: 'sup-2',
-      },
-    ],
   },
   {
     id: 'med-7',
@@ -629,18 +524,6 @@ export const SEED_INVENTORY: InventoryItem[] = [
     category: 'Inhaler',
     strength: '100 mcg',
     unit: 'inhaler',
-    sellingPrice: 165,
-    reorderLevel: 10,
-    batches: [
-      {
-        id: 'bat-107',
-        batchNumber: 'AST-2603G',
-        expiryDate: '2027-09-30',
-        quantity: 7, // Low stock!
-        purchasePrice: 118,
-        supplierId: 'sup-2',
-      },
-    ],
   },
 ];
 
@@ -732,7 +615,7 @@ export const SEED_PRESCRIPTIONS: Prescription[] = [
     version: 2,
     status: 'Dispensed',
     dispensedAt: `${TODAY}T10:42:00`,
-    dispensedBy: 'Suresh Verma',
+    dispensedBy: 'Ananya Kulkarni',
     followUpDate: IN_14_DAYS,
     specialInstructions: 'Check fasting blood glucose weekly. Carry quick sugar source.',
     revisions: [
@@ -817,7 +700,7 @@ export const SEED_MEDICATION_SCHEDULES: MedicationSchedule[] = [
         scheduledDate: TODAY,
         scheduledTime: '09:00',
         status: 'Pending',
-        note: 'Awaiting pharmacy dispensing confirmation',
+        note: 'Awaiting confirmation',
       },
       {
         id: 'dl-2',
@@ -856,7 +739,7 @@ export const SEED_MEDICATION_SCHEDULES: MedicationSchedule[] = [
         scheduledDate: TODAY,
         scheduledTime: '21:00',
         status: 'Pending',
-        note: 'Awaiting pharmacy dispensing confirmation',
+        note: 'Awaiting confirmation',
       },
     ],
   },
@@ -914,7 +797,7 @@ export const SEED_INVOICES: Invoice[] = [
     paidAmount: 600,
     refundedAmount: 0,
     status: 'Partial',
-    notes: 'Consultation paid via UPI; pharmacy balance pending dispensing confirmation.',
+    notes: 'Consultation paid via UPI; balance pending settlement.',
     items: [
       { id: 'ii-1', description: 'Specialist Consultation (Dr. Arjun Mehta)', category: 'Consultation', quantity: 1, unitPrice: 600 },
       { id: 'ii-2', description: 'Azithral 500 mg (5 tabs)', category: 'Pharmacy', quantity: 5, unitPrice: 28 },
@@ -1005,42 +888,6 @@ export const SEED_INVOICES: Invoice[] = [
   },
 ];
 
-export const SEED_STOCK_MOVEMENTS: StockMovement[] = [
-  {
-    id: 'sm-1',
-    itemId: 'med-4',
-    itemName: 'Glycomet GP 1',
-    batchNumber: 'GLY-2601D',
-    type: 'Dispense',
-    quantityChange: -30,
-    reference: 'RX-2026-0402',
-    recordedBy: 'Suresh Verma',
-    recordedAt: `${TODAY}T10:42:00`,
-  },
-  {
-    id: 'sm-2',
-    itemId: 'med-6',
-    itemName: 'Pan 40',
-    batchNumber: 'PAN-2608F',
-    type: 'Dispense',
-    quantityChange: -10,
-    reference: 'RX-2026-0402',
-    recordedBy: 'Suresh Verma',
-    recordedAt: `${TODAY}T10:42:00`,
-  },
-  {
-    id: 'sm-3',
-    itemId: 'med-3',
-    itemName: 'Dolo 650',
-    batchNumber: 'DLO-2611C',
-    type: 'Purchase',
-    quantityChange: 200,
-    reference: 'PO-2026-0188',
-    recordedBy: 'Ananya Kulkarni',
-    recordedAt: `${YESTERDAY}T15:10:00`,
-  },
-];
-
 export const SEED_FOLLOWUPS: FollowUp[] = [
   {
     id: 'fu-1',
@@ -1065,7 +912,7 @@ export const SEED_FOLLOWUPS: FollowUp[] = [
     patientId: 'pat-104',
     doctorId: 'usr-doc-1',
     dueDate: IN_14_DAYS,
-    reason: 'Glycomet refill review & diet compliance',
+    reason: 'Glycomet medication follow-up & diet compliance',
     status: 'Upcoming',
     channel: 'In-Clinic',
   },
@@ -1096,7 +943,7 @@ export const SEED_NOTIFICATIONS: NotificationItem[] = [
   {
     id: 'ntf-2',
     recipientRole: 'doctor',
-    title: 'Refill Review Required · Fatima Begum',
+    title: 'Medication Follow-up Required · Fatima Begum',
     message: 'Glycomet GP 1 has 3 tablets left (~3 days of supply). Auto-renewal is disabled.',
     type: 'clinical',
     createdAt: `${TODAY}T08:15:00`,
@@ -1105,21 +952,10 @@ export const SEED_NOTIFICATIONS: NotificationItem[] = [
     simulated: true,
   },
   {
-    id: 'ntf-3',
-    recipientRole: 'admin',
-    title: 'Low Stock Alert · Montair LC & Asthalin',
-    message: '3 usable inventory items are at or below reorder threshold (check Inventory Watch).',
-    type: 'inventory',
-    createdAt: `${TODAY}T08:00:00`,
-    read: false,
-    readByUserIds: [],
-    simulated: true,
-  },
-  {
     id: 'ntf-4',
-    recipientRole: 'compounder',
-    title: 'Prescription Ready to Dispense · RX-2026-0401',
-    message: 'Rahul Sharma (Token #1) has an active signed prescription awaiting FEFO dispensing.',
+    recipientRole: 'admin',
+    title: 'New Signed Prescription · RX-2026-0401',
+    message: 'Rahul Sharma (Token #1) has an active signed prescription issued by Dr. Arjun Mehta.',
     type: 'appointment',
     createdAt: `${TODAY}T09:53:00`,
     read: false,
@@ -1140,18 +976,6 @@ export const SEED_NOTIFICATIONS: NotificationItem[] = [
 ];
 
 export const SEED_AUDIT_LOGS: AuditLog[] = [
-  {
-    id: 'aud-1',
-    timestamp: `${TODAY}T10:42:00`,
-    actorId: 'usr-comp-1',
-    actorName: 'Suresh Verma',
-    actorRole: 'compounder',
-    action: 'INVENTORY_DISPENSE',
-    resource: 'Prescription',
-    resourceId: 'RX-2026-0402',
-    details: 'Dispensed Glycomet GP 1 (30) and Pan 40 (10); stock deducted strictly on dispense.',
-    severity: 'info',
-  },
   {
     id: 'aud-2',
     timestamp: `${TODAY}T10:20:00`,
@@ -1191,9 +1015,9 @@ export const SEED_AUDIT_LOGS: AuditLog[] = [
   {
     id: 'aud-5',
     timestamp: `${TODAY}T09:22:00`,
-    actorId: 'usr-comp-1',
-    actorName: 'Suresh Verma',
-    actorRole: 'compounder',
+    actorId: 'usr-admin-1',
+    actorName: 'Ananya Kulkarni',
+    actorRole: 'admin',
     action: 'PATIENT_CHECKIN',
     resource: 'Queue',
     resourceId: 'Token #1',
@@ -1203,9 +1027,9 @@ export const SEED_AUDIT_LOGS: AuditLog[] = [
   {
     id: 'aud-6',
     timestamp: `${YESTERDAY}T17:45:00`,
-    actorId: 'usr-comp-1',
-    actorName: 'Suresh Verma',
-    actorRole: 'compounder',
+    actorId: 'usr-pat-1',
+    actorName: 'Rahul Sharma',
+    actorRole: 'patient',
     action: 'RBAC_DENIED',
     resource: 'Prescription',
     resourceId: 'RX-2026-0401',

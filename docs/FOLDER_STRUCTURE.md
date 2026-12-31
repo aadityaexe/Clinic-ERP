@@ -30,7 +30,7 @@ Clinic ERP/
     ├── auth/
     │   └── PermissionGuard.tsx       # ProtectedRoute & PermissionGuard components
     ├── permissions/
-    │   ├── permissions.ts            # Permission union (42), ROLE_CONFIG (5 roles), helpers
+    │   ├── permissions.ts            # Permission union, ROLE_CONFIG (4 roles), helpers
     │   └── usePermission.ts          # usePermission() hook returning { user, actor, can, canAny }
     ├── types/
     │   └── domain.ts                 # All TypeScript domain interfaces (353 lines)
@@ -64,13 +64,11 @@ Clinic ERP/
         ├── audit/                    # AuditLogsPage.tsx
         ├── auth/                     # authSlice.ts, LoginPage.tsx
         ├── billing/                  # BillingPage.tsx
-        ├── clinic/                   # clinicSlice.ts (1,496 lines), selectors.ts (120 lines)
-        ├── compounder/               # CompounderDashboard.tsx
+        ├── clinic/                   # clinicSlice.ts, selectors.ts
         ├── consultations/            # ConsultationsPage.tsx
         ├── doctor/                   # DoctorDashboard.tsx
         ├── followups/                # FollowUpsPage.tsx
         ├── home/                     # HomePage.tsx (public marketing/demo landing page)
-        ├── inventory/                # InventoryPage.tsx
         ├── medications/              # MedicationsPage.tsx
         ├── notifications/            # NotificationsPage.tsx
         ├── patientPortal/            # PatientPortalPage.tsx, PatientPortalDetailPage.tsx

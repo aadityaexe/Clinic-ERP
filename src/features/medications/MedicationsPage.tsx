@@ -59,7 +59,7 @@ export const MedicationsPage: React.FC = () => {
                   {est.status === 'completed'
                     ? 'Completed'
                     : est.needsRefillReview
-                      ? 'Refill Review Due'
+                      ? 'Follow-up Due'
                       : est.status === 'supply_unconfirmed'
                         ? 'Supply Unconfirmed'
                         : est.status === 'as_needed'
@@ -92,7 +92,7 @@ export const MedicationsPage: React.FC = () => {
                   <div className="text-caption text-text-muted">
                     {sched.actualRemainingUnits !== null
                       ? `of ${sched.prescribedTotalUnits} units (${sched.supplyStatus ?? 'confirmed'})`
-                      : 'Awaiting dispense'}
+                      : 'Unconfirmed'}
                   </div>
                 </div>
                 <div>
@@ -184,7 +184,7 @@ export const MedicationsPage: React.FC = () => {
                 <div className="flex items-center justify-between rounded-xl bg-status-warning-bg px-4 py-2.5">
                   <span className="text-xs font-medium text-status-warning">
                     {sched.refillReviewed
-                      ? 'Refill reviewed by clinician (no auto-renewal).'
+                      ? 'Medication follow-up reviewed by clinician (no auto-renewal).'
                       : 'Low supply detected — clinician review required.'}
                   </span>
                   {!sched.refillReviewed && (

@@ -100,7 +100,7 @@ export const PatientPortalPage: React.FC = () => {
           patientId: ownPatientId,
           doctorId: sched.doctorId,
           dueDate: format(addDays(new Date(), 1), 'yyyy-MM-dd'),
-          reason: `Refill review request for ${sched.medicineName} (${sched.strength}) — ${
+          reason: `Medication follow-up request for ${sched.medicineName} (${sched.strength}) — ${
             sched.actualRemainingUnits !== null ? `${sched.actualRemainingUnits} left` : 'supply unconfirmed'
           }`,
           status: 'Requested',
@@ -498,16 +498,16 @@ export const PatientPortalPage: React.FC = () => {
             </Card>
           </div>
 
-          {/* Medicine Supply Watch — shows when each medicine is running out so patient can request refill/purchase */}
+          {/* Medication Follow-ups — shows estimated run-out dates so patient can request a clinical follow-up */}
           <Card padding="lg" className="space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="font-display text-base font-bold text-ink-950">Medicine Supply Watch</h2>
+                <h2 className="font-display text-base font-bold text-ink-950">Medication Follow-ups</h2>
                 <p className="text-xs text-text-secondary">
-                  Track remaining units and estimated run-out dates. Refill requests require clinician review (no auto-renewal).
+                  Track remaining units and estimated run-out dates. Follow-up requests require clinician review (no auto-renewal).
                 </p>
               </div>
-              <Badge tone="mint">Live Supply Estimate</Badge>
+              <Badge tone="mint">Clinical Review</Badge>
             </div>
 
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -545,7 +545,7 @@ export const PatientPortalPage: React.FC = () => {
                           {est.estimatedRunOutDateIso
                             ? `Est. ends ${formatDate(est.estimatedRunOutDateIso, 'dd MMM yyyy')} (~${est.expectedDepletionDays}d left)`
                             : est.status === 'supply_unconfirmed'
-                              ? 'Supply not yet confirmed from pharmacy'
+                              ? 'Supply not yet confirmed'
                               : `Course ends ${formatDate(est.courseEndDateIso, 'dd MMM yyyy')}`}
                         </div>
                       </div>
@@ -604,7 +604,7 @@ export const PatientPortalPage: React.FC = () => {
                           disabled={requested}
                           onClick={() => handleRequestRefill(sched)}
                         >
-                          {requested ? 'Refill Requested ✓' : 'Request Refill'}
+                          {requested ? 'Follow-up Requested ✓' : 'Request Follow-up'}
                         </Button>
                       </div>
                     </div>

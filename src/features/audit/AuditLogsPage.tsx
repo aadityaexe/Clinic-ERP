@@ -26,7 +26,7 @@ export const AuditLogsPage: React.FC = () => {
       <PageHeader
         eyebrow="Security & Governance"
         title="Audit Logs"
-        description="Append-only operational trail recording clinical edits, dispensing deductions, billing payments, and blocked RBAC actions."
+        description="Append-only operational trail recording clinical edits, billing payments, and blocked RBAC actions."
       />
 
       <Card padding="sm">

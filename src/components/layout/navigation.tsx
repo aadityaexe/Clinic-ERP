@@ -8,13 +8,11 @@ import {
   Clock,
   FileText,
   LayoutDashboard,
-  Package,
   Pill,
   Receipt,
   Settings,
   ShieldCheck,
   Stethoscope,
-  UserCheck,
   Users,
 } from 'lucide-react';
 import type { Permission } from '@/permissions/permissions';
@@ -24,7 +22,7 @@ export interface NavItem {
   to: string;
   icon: React.ReactNode;
   permission?: Permission;
-  roles?: ('admin' | 'doctor' | 'compounder' | 'patient' | 'super_admin')[];
+  roles?: ('admin' | 'doctor' | 'patient' | 'super_admin')[];
   group: 'Workspace' | 'Clinical' | 'Operations' | 'Governance';
 }
 
@@ -42,13 +40,6 @@ export const NAV_ITEMS: NavItem[] = [
     to: '/doctor',
     icon: <Stethoscope className="h-4 w-4" />,
     roles: ['doctor'],
-    group: 'Workspace',
-  },
-  {
-    label: 'Front Desk',
-    to: '/compounder',
-    icon: <UserCheck className="h-4 w-4" />,
-    roles: ['compounder'],
     group: 'Workspace',
   },
   {
@@ -144,13 +135,6 @@ export const NAV_ITEMS: NavItem[] = [
     to: '/billing',
     icon: <Receipt className="h-4 w-4" />,
     permission: 'billing:read:clinic',
-    group: 'Operations',
-  },
-  {
-    label: 'Pharmacy Inventory',
-    to: '/inventory',
-    icon: <Package className="h-4 w-4" />,
-    permission: 'inventory:read:clinic',
     group: 'Operations',
   },
   {

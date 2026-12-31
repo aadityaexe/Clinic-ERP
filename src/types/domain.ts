@@ -1,6 +1,6 @@
 import type { DosingPattern } from '@/utils/medicationMath';
 
-export type UserRole = 'admin' | 'doctor' | 'compounder' | 'patient' | 'super_admin';
+export type UserRole = 'admin' | 'doctor' | 'patient' | 'super_admin';
 
 export interface UserAccount {
   id: string;
@@ -138,19 +138,13 @@ export interface PrescriptionRevision {
   previousItems?: PrescriptionItem[];
 }
 
-export interface FulfillmentRecord {
+export interface MedicineCatalogItem {
   id: string;
-  prescriptionId: string;
-  prescriptionVersion: number;
-  medicineId: string;
   brandName: string;
-  batchId: string;
-  batchNumber: string;
-  quantityOrdered: number;
-  quantityDispensed: number;
-  quantityRemaining: number;
-  dispensedBy: string;
-  dispensedAt: string;
+  genericName: string;
+  category: 'Tablet' | 'Capsule' | 'Syrup' | 'Injection' | 'Inhaler' | 'Topical' | 'Consumable';
+  strength: string;
+  unit: string;
 }
 
 export interface Prescription {
@@ -253,50 +247,6 @@ export interface Invoice {
   notes?: string;
 }
 
-export interface MedicineBatch {
-  id: string;
-  batchNumber: string;
-  expiryDate: string;
-  quantity: number;
-  purchasePrice: number;
-  supplierId: string;
-  quarantined?: boolean;
-}
-
-export interface InventoryItem {
-  id: string;
-  brandName: string;
-  genericName: string;
-  category: 'Tablet' | 'Capsule' | 'Syrup' | 'Injection' | 'Inhaler' | 'Topical' | 'Consumable';
-  strength: string;
-  unit: string;
-  sellingPrice: number;
-  reorderLevel: number;
-  batches: MedicineBatch[];
-}
-
-export interface Supplier {
-  id: string;
-  name: string;
-  contactPerson: string;
-  phone: string;
-  email: string;
-  city: string;
-}
-
-export interface StockMovement {
-  id: string;
-  itemId: string;
-  itemName: string;
-  batchNumber: string;
-  type: 'Purchase' | 'Dispense' | 'Adjustment' | 'Return' | 'Quarantine';
-  quantityChange: number;
-  reference: string;
-  recordedBy: string;
-  recordedAt: string;
-  note?: string;
-}
-
 export interface FollowUp {
   id: string;
   patientId: string;
@@ -316,7 +266,7 @@ export interface NotificationItem {
   recipientUserId?: string;
   title: string;
   message: string;
-  type: 'reminder' | 'appointment' | 'inventory' | 'billing' | 'clinical' | 'system';
+  type: 'reminder' | 'appointment' | 'billing' | 'clinical' | 'system';
   createdAt: string;
   /** Legacy flag retained for seed compatibility; prefer readByUserIds for per-recipient read state. */
   read: boolean;

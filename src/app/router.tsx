@@ -38,11 +38,6 @@ const AdminDashboard = lazy(() =>
 const DoctorDashboard = lazy(() =>
   import('@/features/doctor/DoctorDashboard').then((m) => ({ default: m.DoctorDashboard }))
 );
-const CompounderDashboard = lazy(() =>
-  import('@/features/compounder/CompounderDashboard').then((m) => ({
-    default: m.CompounderDashboard,
-  }))
-);
 const PatientPortalPage = lazy(() =>
   import('@/features/patientPortal/PatientPortalPage').then((m) => ({
     default: m.PatientPortalPage,
@@ -84,9 +79,6 @@ const MedicationsPage = lazy(() =>
 );
 const BillingPage = lazy(() =>
   import('@/features/billing/BillingPage').then((m) => ({ default: m.BillingPage }))
-);
-const InventoryPage = lazy(() =>
-  import('@/features/inventory/InventoryPage').then((m) => ({ default: m.InventoryPage }))
 );
 const FollowUpsPage = lazy(() =>
   import('@/features/followups/FollowUpsPage').then((m) => ({ default: m.FollowUpsPage }))
@@ -155,14 +147,6 @@ export const router = createBrowserRouter([
         element: (
           <PermissionGuard permission="consultations:write:clinic">
             {wrap(<DoctorDashboard />)}
-          </PermissionGuard>
-        ),
-      },
-      {
-        path: 'compounder',
-        element: (
-          <PermissionGuard permission="prescriptions:dispense:clinic">
-            {wrap(<CompounderDashboard />)}
           </PermissionGuard>
         ),
       },
@@ -251,14 +235,6 @@ export const router = createBrowserRouter([
         element: (
           <PermissionGuard permission="billing:read:clinic">
             {wrap(<BillingPage />)}
-          </PermissionGuard>
-        ),
-      },
-      {
-        path: 'inventory',
-        element: (
-          <PermissionGuard permission="inventory:read:clinic">
-            {wrap(<InventoryPage />)}
           </PermissionGuard>
         ),
       },

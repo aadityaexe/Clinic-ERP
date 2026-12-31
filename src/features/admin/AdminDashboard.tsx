@@ -2,13 +2,13 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import {
   Activity,
-  AlertTriangle,
   ArrowUpRight,
   CalendarCheck,
+  CalendarDays,
+  Clock,
   IndianRupee,
-  Package,
-  ShieldCheck,
   Users,
+  ShieldCheck,
 } from 'lucide-react';
 import {
   Area,
@@ -24,19 +24,20 @@ import { REVENUE_CHART_DATA } from '@/data/seedData';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Badge, Button, Card, MetricCard } from '@/components/common';
 import { format } from 'date-fns';
-import { getUsableStockQuantity, selectRefillReviewSchedules } from '@/features/clinic/selectors';
+import { selectRefillReviewSchedules } from '@/features/clinic/selectors';
 import { getInvoiceLedgerSummary } from '@/utils/invoiceMath';
-import { formatCurrency, formatDateTime } from '@/utils/formatters';
+import { formatCurrency, formatDate, formatDateTime } from '@/utils/formatters';
 
 export const AdminDashboard: React.FC = () => {
-  const { patients, appointments, invoices, inventory, auditLogs, followUps, medicationSchedules } =
+  const { patients, appointments, queue, invoices, auditLogs, followUps, medicationSchedules } =
     useAppSelector((s) => s.clinic);
 
   const todayYmd = format(new Date(), 'yyyy-MM-dd');
   const todayAppointments = appointments.filter((a) => a.date === todayYmd);
+  const waitingCount = queue.filter((q) => q.status === 'Waiting' || q.status === 'Called').length;
+  const activeFollowUps = followUps.filter((f) => f.status !== 'Completed');
   const totalCollected = invoices.reduce((sum, i) => sum + getInvoiceLedgerSummary(i).netCollected, 0);
   const pendingDues = invoices.reduce((sum, i) => sum + getInvoiceLedgerSummary(i).balanceDue, 0);
-  const lowStockItems = inventory.filter((item) => getUsableStockQuantity(item) <= item.reorderLevel);
   const refillAlerts = selectRefillReviewSchedules(medicationSchedules);
 
   return (
@@ -44,7 +45,7 @@ export const AdminDashboard: React.FC = () => {
       <PageHeader
         eyebrow="Executive Control"
         title="Clinic operations at a glance."
-        description="Live operational metrics, financial collection status, inventory thresholds, and governance audit activity."
+        description="Live operational metrics, appointments, waiting queue, financial collections, follow-ups, and audit activity."
         actions={
           <>
             <Link to="/reports">
@@ -85,12 +86,11 @@ export const AdminDashboard: React.FC = () => {
           icon={<CalendarCheck className="h-4 w-4" />}
         />
         <MetricCard
-          label="Operational Alerts"
-          value={lowStockItems.length + refillAlerts.length}
-          trendPositive={false}
-          trend={`${lowStockItems.length} stock`}
-          sublabel={`${refillAlerts.length} refill review(s)`}
-          icon={<AlertTriangle className="h-4 w-4" />}
+          label="Waiting Queue"
+          value={waitingCount}
+          trend="Live Tokens"
+          sublabel={`${activeFollowUps.length} upcoming follow-up(s)`}
+          icon={<Clock className="h-4 w-4" />}
         />
       </div>
 
@@ -137,29 +137,31 @@ export const AdminDashboard: React.FC = () => {
           </div>
         </Card>
 
-        {/* Low Stock & Alerts Panel */}
+        {/* Upcoming Follow-ups & Medication Follow-up Panel */}
         <Card className="lg:col-span-4 flex flex-col justify-between" padding="lg">
           <div>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-heading font-bold text-ink-950">Inventory Watch</h2>
-              <Package className="h-4 w-4 text-text-muted" />
+              <h2 className="text-heading font-bold text-ink-950">Upcoming Follow-ups</h2>
+              <CalendarDays className="h-4 w-4 text-text-muted" />
             </div>
             <div className="space-y-4">
-              {lowStockItems.map((item) => {
-                const qty = item.batches.reduce((s, b) => s + b.quantity, 0);
+              {activeFollowUps.slice(0, 3).map((fu) => {
+                const pat = patients.find((p) => p.id === fu.patientId);
                 return (
                   <div
-                    key={item.id}
-                    className="flex items-center justify-between rounded-2xl bg-bg-secondary p-4 border border-border-subtle"
+                    key={fu.id}
+                    className="flex items-center justify-between rounded-2xl bg-bg-secondary p-4 border border-border-subtle gap-2"
                   >
-                    <div>
-                      <div className="text-body font-semibold text-ink-950">{item.brandName}</div>
-                      <div className="text-caption text-text-secondary">
-                        Reorder at {item.reorderLevel} {item.unit}s
+                    <div className="min-w-0">
+                      <div className="truncate text-body font-semibold text-ink-950">
+                        {pat?.fullName ?? 'Patient'}
+                      </div>
+                      <div className="truncate text-caption text-text-secondary">
+                        {formatDate(fu.dueDate)} · {fu.reason}
                       </div>
                     </div>
-                    <Badge tone="warning" dot>
-                      {qty} left
+                    <Badge tone={fu.status === 'Overdue' ? 'danger' : 'mint'} dot>
+                      {fu.status}
                     </Badge>
                   </div>
                 );
@@ -171,15 +173,15 @@ export const AdminDashboard: React.FC = () => {
                 >
                   <div>
                     <div className="text-body font-semibold text-ink-950">{sched.medicineName}</div>
-                    <div className="text-caption text-mint-700">Refill review pending (no auto-renew)</div>
+                    <div className="text-caption text-mint-700">Medication follow-up pending (no auto-renew)</div>
                   </div>
-                  <Badge tone="mint">{sched.actualRemainingUnits} left</Badge>
+                  <Badge tone="mint">Review</Badge>
                 </div>
               ))}
             </div>
           </div>
-          <Link to="/inventory" className="mt-6 inline-flex items-center gap-2 text-caption font-semibold text-ink-950 hover:text-mint-700">
-            Manage pharmacy stock <ArrowUpRight className="h-4 w-4" />
+          <Link to="/followups" className="mt-6 inline-flex items-center gap-2 text-caption font-semibold text-ink-950 hover:text-mint-700">
+            Manage follow-ups <ArrowUpRight className="h-4 w-4" />
           </Link>
         </Card>
       </div>

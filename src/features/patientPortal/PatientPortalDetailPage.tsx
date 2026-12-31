@@ -76,7 +76,7 @@ export const PatientPortalDetailPage: React.FC = () => {
         <div className="flex items-center justify-between gap-3">
           {backLink('/portal/medications', 'Back to My Medications')}
           <Badge tone={est.needsRefillReview ? 'warning' : 'mint'} dot>
-            {est.needsRefillReview ? 'Refill Review Due' : 'On Track'}
+            {est.needsRefillReview ? 'Follow-up Due' : 'On Track'}
           </Badge>
         </div>
 

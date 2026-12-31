@@ -313,7 +313,7 @@ export const AppShell: React.FC = () => {
             </button>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            {(['admin', 'doctor', 'compounder', 'patient'] as UserRole[]).map((r) => (
+            {(['admin', 'doctor', 'patient'] as UserRole[]).map((r) => (
               <button
                 key={r}
                 type="button"

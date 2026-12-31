@@ -3,7 +3,7 @@ import type { UserRole } from '@/types/domain';
 /**
  * Granular RBAC permission format: resource:action:scope
  * Examples:
- * - dashboard:admin:clinic (admin/super_admin only — prevents doctors/compounders opening /admin)
+ * - dashboard:admin:clinic (admin/super_admin only — prevents doctors/patients opening /admin)
  * - patients:update:own (patient updating own contact info)
  * - medications:report:own (patient self-reporting own dose taken/skipped)
  */
@@ -26,7 +26,6 @@ export type Permission =
   | 'prescriptions:read:clinic'
   | 'prescriptions:read:own'
   | 'prescriptions:write:clinic'
-  | 'prescriptions:dispense:clinic'
   | 'medications:read:clinic'
   | 'medications:read:own'
   | 'medications:write:own'
@@ -37,8 +36,6 @@ export type Permission =
   | 'billing:write:clinic'
   | 'billing:refund:clinic'
   | 'payments:intent:own'
-  | 'inventory:read:clinic'
-  | 'inventory:write:clinic'
   | 'followups:read:clinic'
   | 'followups:read:own'
   | 'followups:write:clinic'
@@ -79,8 +76,6 @@ export const ROLE_CONFIG: Record<UserRole, RoleDefinition> = {
       'prescriptions:read:clinic',
       'medications:read:clinic',
       'billing:read:clinic',
-      'inventory:read:clinic',
-      'inventory:write:clinic',
       'followups:read:clinic',
       'notifications:read:own',
       'notifications:send:clinic',
@@ -113,8 +108,6 @@ export const ROLE_CONFIG: Record<UserRole, RoleDefinition> = {
       'billing:read:clinic',
       'billing:write:clinic',
       'billing:refund:clinic',
-      'inventory:read:clinic',
-      'inventory:write:clinic',
       'followups:read:clinic',
       'followups:write:clinic',
       'notifications:read:own',
@@ -150,32 +143,6 @@ export const ROLE_CONFIG: Record<UserRole, RoleDefinition> = {
       'followups:write:clinic',
       'notifications:read:own',
       'reports:read:clinic',
-    ],
-  },
-  compounder: {
-    role: 'compounder',
-    label: 'Compounder / Reception',
-    description:
-      'Registration, appointments, queue check-in, billing, dispensing & inventory. Cannot alter clinical notes or prescriptions.',
-    defaultRoute: '/compounder',
-    permissions: [
-      'dashboard:read:clinic',
-      'patients:read:clinic',
-      'patients:write:clinic',
-      'appointments:read:clinic',
-      'appointments:write:clinic',
-      'queue:read:clinic',
-      'queue:write:clinic',
-      'prescriptions:read:clinic',
-      'prescriptions:dispense:clinic',
-      'billing:read:clinic',
-      'billing:write:clinic',
-      'inventory:read:clinic',
-      'inventory:write:clinic',
-      'followups:read:clinic',
-      'followups:write:clinic',
-      'notifications:read:own',
-      'notifications:send:clinic',
     ],
   },
   patient: {

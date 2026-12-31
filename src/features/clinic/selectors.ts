@@ -1,7 +1,6 @@
 import { format, isBefore, parseISO } from 'date-fns';
 import type {
   FollowUp,
-  InventoryItem,
   MedicationSchedule,
   NotificationItem,
   UserAccount,
@@ -50,26 +49,6 @@ export function selectUnreadNotificationCount(
   return notifications.filter(
     (n) => isNotificationVisibleToUser(n, user) && !isNotificationReadByUser(n, user.id)
   ).length;
-}
-
-/**
- * Inventory helpers separating usable (non-expired, non-quarantined) vs expired stock (F07/F21).
- */
-export function isBatchExpired(expiryDateYmd: string, referenceDateYmd?: string): boolean {
-  const today = referenceDateYmd ?? format(new Date(), 'yyyy-MM-dd');
-  return expiryDateYmd < today;
-}
-
-export function getUsableStockQuantity(item: InventoryItem, referenceDateYmd?: string): number {
-  return item.batches
-    .filter((b) => !b.quarantined && !isBatchExpired(b.expiryDate, referenceDateYmd))
-    .reduce((sum, b) => sum + b.quantity, 0);
-}
-
-export function getExpiredStockQuantity(item: InventoryItem, referenceDateYmd?: string): number {
-  return item.batches
-    .filter((b) => isBatchExpired(b.expiryDate, referenceDateYmd))
-    .reduce((sum, b) => sum + b.quantity, 0);
 }
 
 /**

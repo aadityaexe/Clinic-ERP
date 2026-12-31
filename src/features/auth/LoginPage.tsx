@@ -7,7 +7,6 @@ import {
   Pill,
   ShieldCheck,
   Stethoscope,
-  UserCheck,
   Users,
   Activity,
 } from 'lucide-react';
@@ -30,7 +29,7 @@ const DEMO_CARDS: {
     role: 'admin',
     name: 'Ananya Kulkarni',
     email: 'admin@nexmool.demo',
-    subtitle: 'Full clinic overview, revenue, inventory, staff RBAC & audit trail',
+    subtitle: 'Full clinic overview, revenue, appointments, staff RBAC & audit trail',
     icon: <ShieldCheck className="h-5 w-5" />,
     accent: 'bg-ink-950 text-mint-300',
   },
@@ -41,14 +40,6 @@ const DEMO_CARDS: {
     subtitle: 'Waiting queue, EMR consultations, prescriptions, revisions & adherence',
     icon: <Stethoscope className="h-5 w-5" />,
     accent: 'bg-mint-300 text-ink-950',
-  },
-  {
-    role: 'compounder',
-    name: 'Suresh Verma',
-    email: 'compounder@nexmool.demo',
-    subtitle: 'Registration, tokens, check-in, billing, dispensing & pharmacy stock',
-    icon: <UserCheck className="h-5 w-5" />,
-    accent: 'bg-ink-800 text-white',
   },
   {
     role: 'patient',
@@ -115,7 +106,7 @@ export const LoginPage: React.FC = () => {
             </h1>
             <p className="max-w-xl text-body text-white/75 leading-relaxed">
               From front-desk token check-in and signed EMR consultations to prescription
-              revisions, dose adherence tracking, pharmacy batch dispensing, and audited billing.
+              revisions, medication instructions, follow-ups, and audited billing.
             </p>
           </div>
 
@@ -133,7 +124,7 @@ export const LoginPage: React.FC = () => {
             </div>
             <div className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-xs">
               <Pill className="h-4 w-4 text-mint-200 mb-2" />
-              <div className="text-heading font-bold text-white">Refill Engine</div>
+              <div className="text-heading font-bold text-white">Medication Follow-ups</div>
               <div className="text-caption text-white/65">Zero auto-renewals</div>
             </div>
           </div>
